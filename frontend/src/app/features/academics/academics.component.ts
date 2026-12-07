@@ -311,7 +311,12 @@ interface StaffMember {
         </div>
 
         <!-- Classes & Sections Cards Grid (Loaded) -->
-        <div *ngIf="!loadingClasses" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div *ngIf="classesLoadFailed" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-800">
+          Classes could not be loaded.
+          <button type="button" (click)="loadClassesAndSubjects()" class="ml-2 font-semibold underline">Retry</button>
+        </div>
+        <p *ngIf="!loadingClasses && !classesLoadFailed && !classes.length" class="rounded-xl bg-white p-6 text-slate-600">No classes found.</p>
+        <div *ngIf="!loadingClasses && !classesLoadFailed" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           <div *ngFor="let c of classes"
                class="bg-white rounded-3xl border border-slate-200/90 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] p-5 flex flex-col justify-between space-y-4 hover:border-slate-300 transition-all">
             
@@ -369,7 +374,7 @@ interface StaffMember {
                       <span>View Class</span>
                     </button>
 
-                    <button type="button" (click)="openEditClassModal(c, $event)"
+                    <button *ngIf="canManage" type="button" (click)="openEditClassModal(c, $event)"
                             class="w-full px-3.5 py-2 text-left font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer">
                       <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -377,7 +382,7 @@ interface StaffMember {
                       <span>Edit Class</span>
                     </button>
 
-                    <button type="button" (click)="openAddSubjectToClass(c, $event)"
+                    <button *ngIf="canManage" type="button" (click)="openAddSubjectToClass(c, $event)"
                             class="w-full px-3.5 py-2 text-left font-bold text-indigo-700 hover:bg-indigo-50 flex items-center gap-2.5 transition-colors cursor-pointer">
                       <svg class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
@@ -385,7 +390,7 @@ interface StaffMember {
                       <span>Add Subject</span>
                     </button>
 
-                    <button type="button" (click)="openAddSectionModal(c)"
+                    <button *ngIf="canManage" type="button" (click)="openAddSectionModal(c)"
                             class="w-full px-3.5 py-2 text-left font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer">
                       <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -395,7 +400,7 @@ interface StaffMember {
 
                     <div class="my-1 border-t border-slate-100"></div>
 
-                    <button type="button" (click)="promptDeleteClass(c, $event)"
+                    <button *ngIf="canManage" type="button" (click)="promptDeleteClass(c, $event)"
                             class="w-full px-3.5 py-2 text-left font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer">
                       <svg class="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -489,7 +494,7 @@ interface StaffMember {
                               <span>View Roster</span>
                             </button>
 
-                            <button type="button" (click)="openAddSubjectToSection(sec, c, $event)"
+                            <button *ngIf="canManage" type="button" (click)="openAddSubjectToSection(sec, c, $event)"
                                     class="w-full px-3 py-1.5 text-left font-bold text-indigo-700 hover:bg-indigo-50 flex items-center gap-2 transition-colors cursor-pointer">
                               <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
@@ -497,7 +502,7 @@ interface StaffMember {
                               <span>Add Subject</span>
                             </button>
 
-                            <button type="button" (click)="openEditSectionModal(sec, c, $event)"
+                            <button *ngIf="canManage" type="button" (click)="openEditSectionModal(sec, c, $event)"
                                     class="w-full px-3 py-1.5 text-left font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors cursor-pointer">
                               <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -507,7 +512,7 @@ interface StaffMember {
 
                             <div class="my-1 border-t border-slate-100"></div>
 
-                            <button type="button" (click)="promptDeleteSection(sec, c, $event)"
+                            <button *ngIf="canManage" type="button" (click)="promptDeleteSection(sec, c, $event)"
                                     class="w-full px-3 py-1.5 text-left font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 transition-colors cursor-pointer">
                               <svg class="w-3.5 h-3.5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -520,7 +525,7 @@ interface StaffMember {
                     </div>
 
                     <div *ngIf="!c.sections || c.sections.length === 0" class="p-4 text-center text-xs text-slate-400 italic bg-[#f8fafc] rounded-2xl border border-dashed border-slate-200">
-                      No sections added yet. Click "+ Add Section" below.
+                      No sections in this academic session.
                     </div>
                   </ng-container>
                 </div>
@@ -545,7 +550,7 @@ interface StaffMember {
                     <span>Class Subjects ({{ c.subjectCount ?? getClassSubjects(c).length }})</span>
                   </div>
 
-                  <button type="button" (click)="openAddSubjectToClass(c, $event)"
+                  <button *ngIf="canManage" type="button" (click)="openAddSubjectToClass(c, $event)"
                           class="text-[10px] text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white font-bold hover:underline cursor-pointer flex items-center gap-1">
                     <svg class="w-3 h-3 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Add Subject</span>
@@ -601,8 +606,8 @@ interface StaffMember {
 
             <!-- Card Bottom Footer -->
             <div class="pt-3 border-t border-slate-100 dark:border-[#222226] flex items-center justify-between text-[11px] text-slate-400">
-              <span>Status: <strong class="text-emerald-600">Active</strong></span>
-              <button (click)="openAddSectionModal(c)" class="text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white font-bold text-xs cursor-pointer">
+              <span>Status: <strong [class.text-emerald-600]="(c.status || 'ACTIVE') === 'ACTIVE'">{{ (c.status || 'ACTIVE') | titlecase }}</strong></span>
+              <button *ngIf="canManage" (click)="openAddSectionModal(c)" class="text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white font-bold text-xs cursor-pointer">
                 + Add Section
               </button>
             </div>
@@ -6363,6 +6368,8 @@ export class AcademicsComponent implements OnInit {
 
   // Loading state flags
   loadingClasses = true;
+  classesLoadFailed = false;
+  private classesLoadVersion = 0;
   loadingStudents = false;
   loadingStaff = false;
   loadingAlumni = false;
@@ -7055,7 +7062,6 @@ export class AcademicsComponent implements OnInit {
   }
 
   private currentSessionId: string | null = null;
-  private isOverviewLoading = false;
 
   constructor() {
     effect(() => {
@@ -7069,6 +7075,7 @@ export class AcademicsComponent implements OnInit {
         this.loadTabData(this.activeTab, true);
       } else if (this.currentSessionId === null && sessionId !== null) {
         this.currentSessionId = sessionId;
+        if (this.classesLoadVersion > 0) this.loadTabData(this.activeTab, true);
       }
     });
   }
@@ -8707,15 +8714,19 @@ export class AcademicsComponent implements OnInit {
   }
 
   loadClassesAndSubjects(silent = false) {
-    if (this.isOverviewLoading) return;
-    this.isOverviewLoading = true;
+    const version = ++this.classesLoadVersion;
+    this.classesLoadFailed = false;
+    this.classDetailsCache.clear();
+    this.classDetailsInFlight.clear();
+    this.classDetailsLoading = {};
+    if (!silent) this.classesOverviewSummary = null;
     if (!silent) this.loadingClasses = true;
     const activeSession = this.auth.activeAcademicSession();
     const params = activeSession ? { academicYearId: activeSession.id } : undefined;
 
     this.api.get<{ summary: any; classes: ClassItem[]; academicYearId: string }>('academics/classes/overview', params).subscribe({
       next: (res) => {
-        this.isOverviewLoading = false;
+        if (version !== this.classesLoadVersion || activeSession?.id !== this.auth.activeAcademicSession()?.id) return;
         if (res && res.summary) {
           this.classesOverviewSummary = res.summary;
         }
@@ -8750,6 +8761,14 @@ export class AcademicsComponent implements OnInit {
             if (stillSub) this.selectedSubjectClass = stillSub;
           }
 
+          if (this.activeTab === 'CLASSES') {
+            for (const item of this.classes) {
+              if (this.isSectionsExpanded(item.id) || this.isSubjectsExpanded(item.id)) {
+                void this.ensureClassDetailsLoaded(item.id);
+              }
+            }
+          }
+
           if (this.activeTab === 'STUDENTS') {
             this.selectClass(targetToSelect);
           }
@@ -8762,7 +8781,9 @@ export class AcademicsComponent implements OnInit {
         this.loadingClasses = false;
       },
       error: () => {
-        this.isOverviewLoading = false;
+        if (version !== this.classesLoadVersion) return;
+        this.classesOverviewSummary = null;
+        this.classesLoadFailed = true;
         this.classes = [];
         this.loadingClasses = false;
       },
@@ -8804,6 +8825,7 @@ export class AcademicsComponent implements OnInit {
     this.classDetailsLoading[classId] = true;
     const activeSession = this.auth.activeAcademicSession();
 
+    const version = this.classesLoadVersion;
     const promise = (async () => {
       try {
         const res = await this.api.getClassDetails(classId, activeSession?.id);
@@ -8811,6 +8833,9 @@ export class AcademicsComponent implements OnInit {
           sections: res.sections || [],
           subjects: res.subjects || [],
         };
+        if (version !== this.classesLoadVersion || activeSession?.id !== this.auth.activeAcademicSession()?.id) {
+          return { sections: [], subjects: [] };
+        }
         this.classDetailsCache.set(classId, details);
         const targetClass = this.classes.find((c) => c.id === classId);
         if (targetClass) {
@@ -8825,8 +8850,10 @@ export class AcademicsComponent implements OnInit {
         console.error(`Failed to load details for class ${classId}:`, e);
         return { sections: [], subjects: [] };
       } finally {
-        this.classDetailsLoading[classId] = false;
-        this.classDetailsInFlight.delete(classId);
+        if (this.classDetailsInFlight.get(classId) === promise) {
+          this.classDetailsLoading[classId] = false;
+          this.classDetailsInFlight.delete(classId);
+        }
       }
     })();
 
@@ -10755,7 +10782,7 @@ export class AcademicsComponent implements OnInit {
   }
 
   executeDeleteClass() {
-    if (!this.classToDelete) return;
+    if (!this.canManage || !this.classToDelete || this.isDeletingClass) return;
     this.isDeletingClass = true;
     this.api.delete(`academics/classes/${this.classToDelete.id}`).subscribe({
       next: () => {
@@ -10787,7 +10814,7 @@ export class AcademicsComponent implements OnInit {
   }
 
   executeDeleteSection() {
-    if (!this.sectionToDelete) return;
+    if (!this.canManage || !this.sectionToDelete || this.isDeletingSection) return;
     this.isDeletingSection = true;
     this.api.delete(`academics/sections/${this.sectionToDelete.section.id}`).subscribe({
       next: () => {

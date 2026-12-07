@@ -962,6 +962,8 @@ export class ApiService {
   }
 
   private async updateClass(id: string, body: any) {
+    const schoolId = this.getSchoolId();
+    if (!schoolId) throw new Error('School context required');
     const updates: any = {};
     if (body.name !== undefined) updates.name = body.name.trim();
     if (body.code !== undefined) updates.code = body.code.trim().toUpperCase();
@@ -971,6 +973,7 @@ export class ApiService {
       .from('classes')
       .update(updates)
       .eq('id', id)
+      .eq('school_id', schoolId)
       .select()
       .single();
 
@@ -984,6 +987,8 @@ export class ApiService {
   }
 
   private async updateSection(id: string, body: any) {
+    const schoolId = this.getSchoolId();
+    if (!schoolId) throw new Error('School context required');
     const updates: any = {};
     if (body.name !== undefined) {
       let secName = body.name.trim();
@@ -999,6 +1004,7 @@ export class ApiService {
       .from('sections')
       .update(updates)
       .eq('id', id)
+      .eq('school_id', schoolId)
       .select()
       .single();
 
@@ -1012,13 +1018,17 @@ export class ApiService {
   }
 
   private async deleteClass(id: string) {
-    const { error } = await this.supabase.from('classes').delete().eq('id', id);
+    const schoolId = this.getSchoolId();
+    if (!schoolId) throw new Error('School context required');
+    const { error } = await this.supabase.from('classes').delete().eq('id', id).eq('school_id', schoolId).select('id').single();
     if (error) throw error;
     return { success: true };
   }
 
   private async deleteSection(id: string) {
-    const { error } = await this.supabase.from('sections').delete().eq('id', id);
+    const schoolId = this.getSchoolId();
+    if (!schoolId) throw new Error('School context required');
+    const { error } = await this.supabase.from('sections').delete().eq('id', id).eq('school_id', schoolId).select('id').single();
     if (error) throw error;
     return { success: true };
   }
@@ -1815,27 +1825,12 @@ export class ApiService {
       });
 
       if (!rpcError && rpcData && rpcData.summary) {
-        const rawSummary = rpcData.summary;
-        const totalSections = Number(rawSummary.totalSections) || 0;
-        let sanitizedCapacity = Number(rawSummary.totalCapacity) || 0;
-        if (totalSections > 0 && sanitizedCapacity > totalSections * 60) {
-          sanitizedCapacity = totalSections * 40;
-        }
-
         return {
-          summary: {
-            ...rawSummary,
-            totalCapacity: sanitizedCapacity,
-          },
+          summary: rpcData.summary,
           academicYearId: rpcData.academicYearId || academicYearId || '',
           classes: (rpcData.classes || []).map((c: any) => {
             const secCount = Number(c.sectionCount ?? c.section_count ?? 0);
-            let rawCap = Number(c.totalCapacity ?? 0);
-            if (secCount === 0) {
-              rawCap = 0;
-            } else if (rawCap > secCount * 60 || rawCap <= 0) {
-              rawCap = secCount * 40;
-            }
+            const rawCap = Number(c.totalCapacity ?? 0);
 
             return {
               id: c.id,
