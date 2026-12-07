@@ -1,3 +1,4 @@
+import { normalizeSchoolProfile, persistSchoolProfile } from '../utils/school-profile';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, from, of, map, catchError } from 'rxjs';
@@ -8819,80 +8820,21 @@ export class ApiService {
   // =========================================================================
   public async getSchoolProfile(schoolId?: string): Promise<any> {
     const sId = schoolId || this.getSchoolId();
-    if (!sId) return null;
-
-    let schoolData: any = null;
-
-    // 1. Fetch from Supabase
-    try {
-      const { data, error } = await this.supabase
-        .from('schools')
-        .select('*')
-        .eq('id', sId)
-        .maybeSingle();
-      if (!error && data) {
-        let metaObj = {};
-        if (data.address_line2 && typeof data.address_line2 === 'string' && data.address_line2.startsWith('{')) {
-          try {
-            metaObj = JSON.parse(data.address_line2);
-          } catch {}
-        }
-        schoolData = { ...data, ...metaObj };
-      }
-    } catch (e) {
-      console.warn('Error fetching school profile from Supabase', e);
-    }
-
-    // 2. Read any local storage cache override
-    try {
-      const localProfiles = JSON.parse(localStorage.getItem('schoolsense_school_profiles') || '{}');
-      if (localProfiles[sId]) {
-        schoolData = { ...(schoolData || {}), ...localProfiles[sId] };
-      }
-    } catch (e) {}
-
-    // 3. Fallback from current user's school object if nothing found
-    if (!schoolData) {
-      const user = this.getCurrentUser();
-      if (user?.school && user.school.id === sId) {
-        schoolData = {
-          id: user.school.id,
-          name: user.school.name,
-          code: user.school.code,
-          status: user.school.status || 'ACTIVE',
-        };
-      }
-    }
-
-    if (schoolData) {
-      const sName = schoolData.name || '';
-      const sCode = schoolData.code || '';
-      const isDHA = sName.toLowerCase().includes('delhi heritage') || sCode.toUpperCase().includes('DHA');
-      if (!schoolData.logoUrl && !schoolData.logo_url) {
-        schoolData.logoUrl = isDHA 
-          ? 'https://images.unsplash.com/photo-1594608661623-aa0bd3a69d98?auto=format&fit=crop&q=80&w=200' 
-          : '';
-        schoolData.logo_url = schoolData.logoUrl;
-      }
-      if (!schoolData.affiliation_number && isDHA) {
-        schoolData.affiliation_number = '475944379';
-        schoolData.affiliationNumber = '475944379';
-      }
-    }
-
-    return schoolData;
+    if (!sId) throw new Error('No school selected.');
+    const { data, error } = await this.supabase.from('schools').select('*').eq('id', sId).maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('School profile is unavailable. Please try again.');
+    return normalizeSchoolProfile(data);
   }
 
   public async updateSchoolProfile(schoolId: string, profileData: any): Promise<any> {
     const sId = schoolId || this.getSchoolId();
     if (!sId) throw new Error('No school ID specified.');
 
-    const logo = profileData.logo_url || profileData.logoUrl || null;
-    
-    // Package rich profile metadata into JSON for seamless cross-deployment sync
+    const logo = profileData.logo_url ?? profileData.logoUrl ?? '';
+
+    // Package rich profile metadata into JSON (without huge base64 image) for cross-deployment sync
     const metadataToStore = {
-      logo_url: logo,
-      logoUrl: logo,
       affiliation: profileData.affiliation || 'CBSE',
       affiliation_board: profileData.affiliation_board || profileData.affiliationBoard || 'CBSE',
       affiliationBoard: profileData.affiliationBoard || profileData.affiliation_board || 'CBSE',
@@ -8925,13 +8867,13 @@ export class ApiService {
       tagline: profileData.tagline || profileData.motto || '',
     };
 
-    const updatePayload = {
+    const updatePayload: any = {
       name: profileData.name?.trim(),
       code: profileData.code?.trim(),
+      logo_url: logo,
       email: profileData.email?.trim() || null,
       phone: profileData.phone?.trim() || null,
       address_line1: profileData.address_line1?.trim() || profileData.addressLine1?.trim() || null,
-      address_line2: JSON.stringify(metadataToStore),
       city: profileData.city?.trim() || null,
       state: profileData.state?.trim() || null,
       country: profileData.country?.trim() || 'India',
@@ -8939,37 +8881,53 @@ export class ApiService {
       status: profileData.status || 'ACTIVE',
     };
 
-    // 1. Update in Supabase
-    try {
-      await this.supabase
-        .from('schools')
-        .update(updatePayload)
-        .eq('id', sId);
-    } catch (e) {
-      console.warn('Could not update school in Supabase directly', e);
+    if (profileData.address_line2 && typeof profileData.address_line2 === 'string' && !profileData.address_line2.startsWith('{')) {
+      updatePayload.address_line2 = profileData.address_line2.trim();
+    }
+    if (profileData.affiliation_board || profileData.affiliationBoard) {
+      updatePayload.affiliation_board = profileData.affiliation_board || profileData.affiliationBoard;
+    }
+    if (profileData.affiliation_number || profileData.affiliationNumber) {
+      updatePayload.affiliation_number = profileData.affiliation_number || profileData.affiliationNumber;
+    }
+    if (profileData.motto || profileData.tagline) {
+      updatePayload.motto = profileData.motto || profileData.tagline;
     }
 
-    // 2. Update local storage overrides & sync active user state
+    // Persist once. Authorization, validation and network failures must reach the UI.
+    const savedSchool = await persistSchoolProfile(this.supabase, sId,
+      { ...profileData, logo_url: logo, logoUrl: logo },
+      { ...updatePayload, metadata: metadataToStore });
+
+    // 3. Update local storage overrides & sync active user state
     try {
       const localProfiles = JSON.parse(localStorage.getItem('schoolsense_school_profiles') || '{}');
-      localProfiles[sId] = { ...(localProfiles[sId] || {}), ...updatePayload, ...metadataToStore, ...profileData, logoUrl: logo, logo_url: logo, id: sId };
+      localProfiles[sId] = {
+        ...(localProfiles[sId] || {}),
+        ...profileData,
+        ...updatePayload,
+        ...metadataToStore,
+        ...savedSchool,
+        id: sId
+      };
       localStorage.setItem('schoolsense_school_profiles', JSON.stringify(localProfiles));
 
       // Sync user in localStorage if user belongs to this school
       const userRaw = localStorage.getItem('schoolsense_user');
       if (userRaw) {
         const u = JSON.parse(userRaw);
-        if (u?.school && u.school.id === sId) {
-          u.school.name = updatePayload.name || u.school.name;
-          u.school.code = updatePayload.code || u.school.code;
-          u.school.logoUrl = logo || u.school.logoUrl;
-          u.school.logo_url = logo || u.school.logo_url;
+        if (u?.school?.id === sId) {
+          u.school = { ...u.school, ...savedSchool };
+          if (savedSchool.logo_url) localStorage.setItem('schoolsense_selected_school_logo', savedSchool.logo_url);
+          else localStorage.removeItem('schoolsense_selected_school_logo');
+          localStorage.setItem('schoolsense_selected_school_name', savedSchool.name);
+          localStorage.setItem('schoolsense_selected_school_code', savedSchool.code);
           localStorage.setItem('schoolsense_user', JSON.stringify(u));
         }
       }
     } catch (e) {}
 
-    return { success: true, school: { ...profileData, id: sId, ...updatePayload, ...metadataToStore, logoUrl: logo } };
+    return { success: true, school: savedSchool };
   }
 
   // =========================================================================

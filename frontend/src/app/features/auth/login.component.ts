@@ -1176,33 +1176,46 @@ export class LoginComponent implements OnInit {
 
     // 2. Main platform domain: restore previously selected school code if any
     const storedSchoolId = localStorage.getItem('schoolsense_selected_school_id');
-    const storedSchoolName = localStorage.getItem('schoolsense_selected_school_name');
+    let storedSchoolName = localStorage.getItem('schoolsense_selected_school_name');
     const storedSchoolCode = localStorage.getItem('schoolsense_selected_school_code');
     const storedSchoolLogo = localStorage.getItem('schoolsense_selected_school_logo');
-    if (storedSchoolId && storedSchoolName) {
-      this.selectedSchoolId = storedSchoolId;
-      this.selectedSchool = {
-        id: storedSchoolId,
-        name: storedSchoolName,
-        code: storedSchoolCode || '',
-        city: '',
-        logo_url: storedSchoolLogo || undefined,
-        logoUrl: storedSchoolLogo || undefined,
-      };
-      this.searchQuery = storedSchoolName;
-      this.step = 'LOGIN';
-      this.branding.setSchoolBranding(this.selectedSchool);
 
+    // Self-healing: If stored name was accidentally saved as a raw UUID, clean it
+    if (storedSchoolName && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(storedSchoolName)) {
+      storedSchoolName = null;
+      localStorage.removeItem('schoolsense_selected_school_name');
+      localStorage.removeItem('schoolsense_selected_school_logo');
+    }
+
+    if (storedSchoolId) {
       try {
         const fullProfile = await this.auth.getSchoolProfileById(storedSchoolId);
-        if (fullProfile) {
-          this.selectedSchool = { ...this.selectedSchool, ...fullProfile };
+        if (fullProfile && fullProfile.name) {
+          storedSchoolName = fullProfile.name;
+          localStorage.setItem('schoolsense_selected_school_name', fullProfile.name);
           if (fullProfile.logo_url || fullProfile.logoUrl) {
             localStorage.setItem('schoolsense_selected_school_logo', fullProfile.logo_url || fullProfile.logoUrl);
           }
-          this.branding.setSchoolBranding(this.selectedSchool);
         }
       } catch (e) {}
+
+      if (storedSchoolName) {
+        this.selectedSchoolId = storedSchoolId;
+        this.selectedSchool = {
+          id: storedSchoolId,
+          name: storedSchoolName,
+          code: storedSchoolCode || '',
+          city: '',
+          logo_url: localStorage.getItem('schoolsense_selected_school_logo') || storedSchoolLogo || undefined,
+          logoUrl: localStorage.getItem('schoolsense_selected_school_logo') || storedSchoolLogo || undefined,
+        };
+        this.searchQuery = storedSchoolName;
+        this.step = 'LOGIN';
+        this.branding.setSchoolBranding(this.selectedSchool);
+      } else {
+        // Corrupted or missing name -> reset to school selection screen
+        this.backToSchoolSelect();
+      }
     }
   }
 
@@ -1299,8 +1312,14 @@ export class LoginComponent implements OnInit {
     try {
       const fullProfile = await this.auth.getSchoolProfileById(school.id);
       if (fullProfile && this.selectedSchoolId === school.id) {
-        this.selectedSchool = { ...this.selectedSchool, ...fullProfile };
+        const validName = (fullProfile.name && !/^[0-9a-f-]{36}$/i.test(fullProfile.name)) ? fullProfile.name : school.name;
+        this.selectedSchool = {
+          ...this.selectedSchool,
+          ...fullProfile,
+          name: validName
+        };
         const updatedLogo = fullProfile.logo_url || fullProfile.logoUrl || logoToStore;
+        localStorage.setItem('schoolsense_selected_school_name', validName);
         localStorage.setItem('schoolsense_selected_school_logo', updatedLogo);
         this.branding.setSchoolBranding(this.selectedSchool);
       }
@@ -1332,7 +1351,12 @@ export class LoginComponent implements OnInit {
       try {
         const fullProfile = await this.auth.getSchoolProfileById(this.selectedSchool.id);
         if (fullProfile) {
-          this.selectedSchool = { ...this.selectedSchool, ...fullProfile };
+          const validName = (fullProfile.name && !/^[0-9a-f-]{36}$/i.test(fullProfile.name)) ? fullProfile.name : this.selectedSchool.name;
+          this.selectedSchool = {
+            ...this.selectedSchool,
+            ...fullProfile,
+            name: validName
+          };
           this.branding.setSchoolBranding(this.selectedSchool);
         }
       } catch (e) {}

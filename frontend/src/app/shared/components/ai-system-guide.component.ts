@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { environment } from '../../../environments/environment';
+import { AiAssistantService, ActionProposal, StudentSearchResult } from '../../core/services/ai-assistant.service';
 
 export interface GuideWorkflow {
   id: string;
@@ -26,8 +27,20 @@ export interface GuideChatMessage {
   id: string;
   sender: 'BOT' | 'USER';
   text: string;
-  status?: 'ALLOWED' | 'DENIED' | 'OFF_TOPIC' | 'INFO';
+  status?: 'ALLOWED' | 'DENIED' | 'OFF_TOPIC' | 'INFO' | 'PROPOSAL' | 'SUCCESS';
   workflow?: GuideWorkflow;
+  proposal?: ActionProposal;
+  actionResult?: {
+    studentId?: string;
+    admissionNumber?: string;
+    studentName?: string;
+    className?: string;
+    sectionName?: string;
+    rollNumber?: string;
+    message?: string;
+  };
+  searchResults?: StudentSearchResult[];
+  needsApiKey?: boolean;
   timestamp: string;
 }
 
@@ -152,6 +165,25 @@ export interface GuideChatMessage {
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Enlarge to Full Dedicated AI Page Button -->
+          <button type="button" (click)="openDedicatedPage()"
+                  title="Enlarge to full-page Sense Copilot"
+                  class="w-8 h-8 rounded-xl bg-white hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200/90 flex items-center justify-center text-slate-500 transition-colors cursor-pointer shadow-[2px_3px_8px_rgba(15,23,42,0.05),inset_0_1px_2px_#ffffff]">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+            </svg>
+          </button>
+
+          <!-- Sense AI Settings Button -->
+          <button type="button" (click)="toggleSettings()"
+                  [title]="showSettings ? 'Back to Chat' : 'Sense AI Settings'"
+                  class="w-8 h-8 rounded-xl bg-white hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200/90 flex items-center justify-center text-slate-500 transition-colors cursor-pointer shadow-[2px_3px_8px_rgba(15,23,42,0.05),inset_0_1px_2px_#ffffff]">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+
           <!-- Close Button -->
           <button type="button" (click)="toggleOpen()"
                   class="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200/90 flex items-center justify-center text-slate-500 hover:text-slate-900 transition-colors cursor-pointer shadow-[2px_3px_8px_rgba(15,23,42,0.05),inset_0_1px_2px_#ffffff]">
@@ -162,8 +194,55 @@ export interface GuideChatMessage {
         </div>
       </div>
 
+      <!-- Settings Panel (Google Gemini API Key Config) -->
+      <div *ngIf="showSettings" class="p-4 space-y-4 bg-gradient-to-b from-[#f8fafc] to-white flex-1 overflow-y-auto max-h-[380px]">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-200/80">
+          <div>
+            <h4 class="text-xs font-black text-slate-900">Sense AI Configuration</h4>
+            <p class="text-[10px] text-slate-500">Google Gemini Flash (gemini-3.8-flash)</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[9px] font-black"
+                [ngClass]="hasGeminiKey ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'">
+            {{ hasGeminiKey ? '✓ Active' : 'Key Missing' }}
+          </span>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-bold text-slate-700">Google Gemini API Key</label>
+          <input type="password"
+                 [(ngModel)]="tempApiKey"
+                 placeholder="Paste your Gemini API key here..."
+                 class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:border-indigo-400 shadow-2xs" />
+          <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[10px] text-indigo-900 leading-relaxed">
+            💡 <strong>100% Free:</strong> Get your key from <a href="https://aistudio.google.com/app/apikey" target="_blank" class="underline font-black text-indigo-600 hover:text-indigo-800">Google AI Studio</a>. No credit card required. Free tier includes 1,500 tasks per day!
+          </div>
+        </div>
+
+        <div *ngIf="keyTestMessage"
+             class="p-2.5 rounded-xl text-[11px] font-semibold"
+             [ngClass]="keyTestStatus === 'SUCCESS' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
+          {{ keyTestMessage }}
+        </div>
+
+        <div class="flex items-center gap-2 pt-2 border-t border-slate-200/80">
+          <button type="button"
+                  (click)="saveAndTestApiKey()"
+                  [disabled]="isTestingKey || !tempApiKey.trim()"
+                  class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 disabled:opacity-50 text-white text-xs font-black shadow-sm transition-all cursor-pointer">
+            <span *ngIf="!isTestingKey">Save & Connect Key</span>
+            <span *ngIf="isTestingKey">Verifying with Gemini...</span>
+          </button>
+          <button type="button"
+                  (click)="showSettings = false"
+                  class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer">
+            Close
+          </button>
+        </div>
+      </div>
+
       <!-- Messages Feed (Bright Airy Claymorphic Surface) -->
-      <div #messagesContainer
+      <div *ngIf="!showSettings"
+           #messagesContainer
            class="flex-1 p-4 overflow-y-auto space-y-3.5 bg-gradient-to-b from-[#f8fafc] to-white max-h-[350px] scroll-smooth">
         <div *ngFor="let msg of messages"
              class="flex flex-col"
@@ -216,6 +295,126 @@ export interface GuideChatMessage {
                 </button>
               </div>
             </div>
+
+            <!-- Interactive Student Enrollment Proposal Card (Claymorphic Preview) -->
+            <div *ngIf="msg.proposal && msg.status === 'PROPOSAL'"
+                 class="mt-3 p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/40 border border-indigo-200/90 space-y-3 shadow-[inset_0_1px_2px_#ffffff,0_4px_12px_rgba(79,70,229,0.08)]">
+              <div class="flex items-center justify-between gap-2 border-b border-indigo-100/90 pb-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
+                  <span class="text-[10px] font-black text-indigo-950 uppercase tracking-wider">
+                    Student Enrollment Preview
+                  </span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-100 text-indigo-700">
+                  {{ msg.proposal.data.className }} - {{ msg.proposal.data.sectionName || 'A' }}
+                </span>
+              </div>
+
+              <!-- Structured Detail Grid -->
+              <div class="grid grid-cols-2 gap-2 text-[11px]">
+                <div class="bg-white/90 p-2 rounded-xl border border-slate-200/70 shadow-2xs">
+                  <div class="text-[9px] font-bold text-slate-400 uppercase">Student Name</div>
+                  <div class="font-extrabold text-slate-900 truncate">{{ msg.proposal.data.firstName }} {{ msg.proposal.data.lastName || '' }}</div>
+                </div>
+                <div class="bg-white/90 p-2 rounded-xl border border-slate-200/70 shadow-2xs">
+                  <div class="text-[9px] font-bold text-slate-400 uppercase">Class & Section</div>
+                  <div class="font-extrabold text-indigo-700 truncate">{{ msg.proposal.data.className }} (Sec {{ msg.proposal.data.sectionName || 'A' }})</div>
+                </div>
+                <div class="bg-white/90 p-2 rounded-xl border border-slate-200/70 shadow-2xs" *ngIf="msg.proposal.data.guardianName">
+                  <div class="text-[9px] font-bold text-slate-400 uppercase">Guardian Name</div>
+                  <div class="font-semibold text-slate-800 truncate">{{ msg.proposal.data.guardianName }}</div>
+                </div>
+                <div class="bg-white/90 p-2 rounded-xl border border-slate-200/70 shadow-2xs" *ngIf="msg.proposal.data.guardianPhone">
+                  <div class="text-[9px] font-bold text-slate-400 uppercase">Guardian Phone</div>
+                  <div class="font-semibold text-slate-800 truncate">{{ msg.proposal.data.guardianPhone }}</div>
+                </div>
+              </div>
+
+              <!-- Action Confirmation Buttons -->
+              <div class="pt-2 border-t border-indigo-100/90 flex items-center gap-2">
+                <button type="button"
+                        (click)="confirmActionProposal(msg)"
+                        [disabled]="isExecutingAction"
+                        class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 text-white text-[11px] font-black shadow-[0_4px_12px_rgba(5,150,105,0.25)] transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98">
+                  <span *ngIf="!isExecutingAction">✓ Confirm & Enroll Now</span>
+                  <span *ngIf="isExecutingAction" class="inline-flex items-center gap-1.5">
+                    <span class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    Enrolling...
+                  </span>
+                </button>
+                <button type="button"
+                        (click)="cancelProposal(msg)"
+                        [disabled]="isExecutingAction"
+                        class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold transition-all cursor-pointer">
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            <!-- Action Success Card (Student Enrolled) -->
+            <div *ngIf="msg.actionResult && msg.status === 'SUCCESS'"
+                 class="mt-3 p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50/50 border border-emerald-200/90 space-y-2.5 shadow-[inset_0_1px_2px_#ffffff,0_2px_8px_rgba(5,150,105,0.08)]">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-black shadow-xs">
+                  ✓
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[10px] font-black uppercase text-emerald-700">Official Roster Updated</div>
+                  <div class="text-xs font-black text-slate-900 truncate">{{ msg.actionResult.studentName }}</div>
+                </div>
+              </div>
+
+              <div class="p-2 bg-emerald-100/50 rounded-xl border border-emerald-200 flex items-center justify-between text-[11px]">
+                <span class="text-emerald-900 font-semibold">Admission No:</span>
+                <span class="font-black text-emerald-950 font-mono">{{ msg.actionResult.admissionNumber }}</span>
+              </div>
+
+              <button type="button"
+                      (click)="viewStudentInAcademics(msg.actionResult)"
+                      class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer">
+                <span>View in Student Directory</span>
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Search Results Display -->
+            <div *ngIf="msg.searchResults && msg.searchResults.length > 0"
+                 class="mt-3 space-y-1.5">
+              <div *ngFor="let s of msg.searchResults"
+                   class="p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-indigo-300 transition-all flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-black text-xs text-slate-800 truncate">{{ s.studentName }}</div>
+                  <div class="text-[10px] text-slate-500 font-medium">
+                    {{ s.className }} - {{ s.sectionName }} • Roll {{ s.rollNumber }} • Adm: {{ s.admissionNumber }}
+                  </div>
+                </div>
+                <button type="button"
+                        (click)="viewStudentInAcademics(s)"
+                        class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-[10px] transition-colors shrink-0 cursor-pointer">
+                  View
+                </button>
+              </div>
+            </div>
+
+            <!-- Needs API Key Prompt Banner -->
+            <div *ngIf="msg.needsApiKey"
+                 class="mt-3 p-3 rounded-2xl bg-amber-50/90 border border-amber-200/90 space-y-2 text-[11px]">
+              <div class="flex items-center gap-1.5 text-amber-800 font-bold">
+                <span>⚡</span>
+                <span>Google Gemini API Key Needed</span>
+              </div>
+              <p class="text-amber-900 leading-relaxed">
+                Connect your free Google AI Studio key (1,500 tasks daily at ₹0) to enable autonomous student enrollment, smart queries, and campus tasks.
+              </p>
+              <button type="button"
+                      (click)="toggleSettings()"
+                      class="w-full py-1.5 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[10px] transition-colors cursor-pointer text-center">
+                Configure Gemini API Key Now
+              </button>
+            </div>
           </div>
 
           <span class="text-[9px] font-semibold text-slate-400 mt-1 px-1">{{ msg.timestamp }}</span>
@@ -236,7 +435,8 @@ export interface GuideChatMessage {
       </div>
 
       <!-- Suggested Quick Tasks for Current Role -->
-      <div class="px-3.5 py-2.5 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div *ngIf="!showSettings"
+           class="px-3.5 py-2.5 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <button *ngFor="let sug of roleSuggestedPrompts"
                 type="button"
                 (click)="askSuggestion(sug)"
@@ -247,12 +447,13 @@ export interface GuideChatMessage {
       </div>
 
       <!-- Input Box (Soft Claymorphic White Input Bar) -->
-      <form (ngSubmit)="submitQuery()" class="p-3 bg-white border-t border-slate-200/80 flex items-center gap-2">
+      <form *ngIf="!showSettings"
+            (ngSubmit)="submitQuery()" class="p-3 bg-white border-t border-slate-200/80 flex items-center gap-2">
         <input type="text"
                [(ngModel)]="userQuery"
                [disabled]="isThinking"
                name="guideQuery"
-               placeholder="Ask Sense how to do a task (e.g. add student)..."
+               placeholder="Ask Sense to add a student, search, or answer questions..."
                class="flex-1 px-3.5 py-2.5 bg-[#f8fafc] border border-slate-200/90 rounded-2xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-indigo-400 shadow-[inset_0_2px_4px_rgba(15,23,42,0.04)]" />
         <button type="submit"
                 [disabled]="!userQuery.trim() || isThinking"
@@ -434,9 +635,16 @@ export interface GuideChatMessage {
 export class AiSystemGuideComponent implements OnInit, OnDestroy {
   auth = inject(AuthService);
   router = inject(Router);
+  aiAssistant = inject(AiAssistantService);
 
   isOpen = false;
   isThinking = false;
+  showSettings = false;
+  tempApiKey = '';
+  isTestingKey = false;
+  keyTestStatus: 'IDLE' | 'SUCCESS' | 'ERROR' = 'IDLE';
+  keyTestMessage = '';
+  isExecutingAction = false;
   userQuery = '';
   messages: GuideChatMessage[] = [];
   activeGuidedWorkflow: GuideWorkflow | null = null;
@@ -723,17 +931,18 @@ export class AiSystemGuideComponent implements OnInit, OnDestroy {
   }
 
   private get activeGeminiApiKey(): string {
-    return ((environment as any).geminiApiKey || '').trim();
+    return this.aiAssistant.getApiKey();
   }
 
   get hasGeminiKey(): boolean {
-    return this.activeGeminiApiKey.length > 10;
+    return this.aiAssistant.hasApiKey();
   }
 
   get userRoleBadge(): string {
     const user = this.auth.currentUser();
     if (!user) return 'Guest';
     if (this.auth.isAdmin()) return 'School Admin';
+    if (this.auth.isFeeManager()) return 'Fee Manager';
     if (this.auth.isClassTeacher()) return 'Class Teacher';
     if (this.auth.isTeacher()) return 'Subject Teacher';
     if (this.auth.isParent()) return 'Parent / Guardian';
@@ -742,15 +951,160 @@ export class AiSystemGuideComponent implements OnInit, OnDestroy {
 
   get roleSuggestedPrompts(): string[] {
     if (this.auth.isAdmin()) {
-      return ['How to add a student?', 'Change timetable', 'Collect fee', 'Manage transport'];
+      return ['Who has outstanding fees?', 'Add student Rahul Sharma in 10-A', 'Campus overview', 'Search student Roll 15'];
+    }
+    if (this.auth.isFeeManager()) {
+      return ['Who has outstanding fees?', 'Today fee collections', 'Search student fee status', 'Top fee defaulters'];
     }
     if (this.auth.isTeacher()) {
-      return ['Mark attendance', 'Post homework', 'Enter exam marks', 'Change timetable'];
+      return ['Today class attendance', 'Search student Priya', 'Mark attendance', 'Post homework'];
     }
     if (this.auth.isParent()) {
-      return ['Check child attendance', 'View homework diary', 'Check fee dues', 'Raise a complaint'];
+      return ['Check child attendance', 'My fee invoices & dues', 'View homework diary', 'Raise a complaint'];
     }
-    return ['Collect fee', 'Manage transport', 'Check notices', 'View directory'];
+    return ['Campus notices', 'Search student', 'Help guide'];
+  }
+
+  openDedicatedPage() {
+    this.isOpen = false;
+    this.router.navigate(['/sense']);
+  }
+
+  toggleSettings() {
+    this.showSettings = !this.showSettings;
+    if (this.showSettings) {
+      this.tempApiKey = this.aiAssistant.getApiKey();
+      this.keyTestMessage = '';
+      this.keyTestStatus = 'IDLE';
+    }
+  }
+
+  async saveAndTestApiKey() {
+    const key = this.tempApiKey.trim();
+    if (!key) return;
+
+    this.isTestingKey = true;
+    this.keyTestMessage = 'Verifying key with Google Gemini API...';
+    this.keyTestStatus = 'IDLE';
+
+    try {
+      const model = (environment as any).geminiModel || 'gemini-3.8-flash';
+      let url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+      let res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key,
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'Ping' }] }]
+        })
+      });
+
+      if (!res.ok && res.status === 404 && model !== 'gemini-1.5-flash') {
+        url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+        res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': key,
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'Ping' }] }]
+          })
+        });
+      }
+
+      if (res.ok) {
+        this.aiAssistant.setApiKey(key);
+        this.keyTestStatus = 'SUCCESS';
+        this.keyTestMessage = '✓ Connected successfully to Google Gemini Flash!';
+        setTimeout(() => {
+          this.showSettings = false;
+          this.pushBotMessage({
+            sender: 'BOT',
+            status: 'INFO',
+            text: `🎉 Gemini AI is now active! You can now ask me to enroll students (e.g. "Add student Rahul Sharma in Class 10-A, father Manoj Sharma 9876543210") or search campus records.`
+          });
+        }, 1200);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        this.keyTestStatus = 'ERROR';
+        this.keyTestMessage = `Invalid API key: ${err?.error?.message || 'Verification failed'}`;
+      }
+    } catch (e: any) {
+      this.keyTestStatus = 'ERROR';
+      this.keyTestMessage = `Connection error: ${e.message || 'Could not reach Google AI'}`;
+    } finally {
+      this.isTestingKey = false;
+    }
+  }
+
+  async confirmActionProposal(msg: GuideChatMessage) {
+    if (!msg.proposal || this.isExecutingAction) return;
+
+    if (msg.proposal.type === 'ENROLL_STUDENT' && !this.auth.isAdmin()) {
+      await this.pushBotMessage({
+        sender: 'BOT',
+        status: 'DENIED',
+        text: 'Access Denied: Only School Administrators and Principals can enroll students.'
+      });
+      return;
+    }
+
+    if (msg.proposal.type === 'COLLECT_FEE' && !this.auth.isAdmin() && !this.auth.isFeeManager()) {
+      await this.pushBotMessage({
+        sender: 'BOT',
+        status: 'DENIED',
+        text: 'Access Denied: Only School Administrators and Fee Managers can record fee collections.'
+      });
+      return;
+    }
+
+    this.isExecutingAction = true;
+    try {
+      const result = await this.aiAssistant.executeAction(msg.proposal);
+      if (result.success) {
+        msg.status = 'SUCCESS';
+        msg.actionResult = result;
+        await this.pushBotMessage({
+          sender: 'BOT',
+          status: 'SUCCESS',
+          text: `🎉 ${result.message}`,
+          actionResult: result
+        });
+      } else {
+        await this.pushBotMessage({
+          sender: 'BOT',
+          status: 'DENIED',
+          text: `❌ Action failed: ${result.message}`
+        });
+      }
+    } catch (e: any) {
+      await this.pushBotMessage({
+        sender: 'BOT',
+        status: 'DENIED',
+        text: `❌ Error executing action: ${e.message || 'Unknown error'}`
+      });
+    } finally {
+      this.isExecutingAction = false;
+    }
+  }
+
+  cancelProposal(msg: GuideChatMessage) {
+    msg.status = 'INFO';
+    msg.proposal = undefined;
+    this.pushBotMessage({
+      sender: 'BOT',
+      status: 'INFO',
+      text: 'Enrollment cancelled. Let me know if you want to try with different details or another task!'
+    });
+  }
+
+  viewStudentInAcademics(student: any) {
+    this.router.navigate(['/academics'], {
+      queryParams: { tab: 'students', search: student.admissionNumber || student.studentName }
+    });
   }
 
   toggleOpen() {
@@ -781,14 +1135,18 @@ export class AiSystemGuideComponent implements OnInit, OnDestroy {
     msg: {
       sender: 'BOT';
       text: string;
-      status?: 'ALLOWED' | 'DENIED' | 'OFF_TOPIC' | 'INFO';
+      status?: 'ALLOWED' | 'DENIED' | 'OFF_TOPIC' | 'INFO' | 'PROPOSAL' | 'SUCCESS';
       workflow?: GuideWorkflow;
+      proposal?: ActionProposal;
+      actionResult?: any;
+      searchResults?: StudentSearchResult[];
+      needsApiKey?: boolean;
     },
-    startTime: number
+    startTime?: number
   ) {
-    const elapsed = Date.now() - startTime;
-    // ~700ms delivers an authentic WhatsApp typing feel while staying well within 1 second
-    const targetDelay = 700;
+    const start = startTime || Date.now();
+    const elapsed = Date.now() - start;
+    const targetDelay = startTime ? 700 : 50;
     if (elapsed < targetDelay) {
       await new Promise((resolve) => setTimeout(resolve, targetDelay - elapsed));
     }
@@ -799,6 +1157,10 @@ export class AiSystemGuideComponent implements OnInit, OnDestroy {
       text: msg.text,
       status: msg.status,
       workflow: msg.workflow,
+      proposal: msg.proposal,
+      actionResult: msg.actionResult,
+      searchResults: msg.searchResults,
+      needsApiKey: msg.needsApiKey,
       timestamp: this.nowTime(),
     });
     this.scrollToBottom(30);
@@ -855,38 +1217,74 @@ export class AiSystemGuideComponent implements OnInit, OnDestroy {
     let matched: GuideWorkflow | null = null;
     let customBotNote = '';
 
-    // 2. Use Gemini (gemini-flash-latest) for natural conversation about SchoolSense & workflow intent matching
+    // 2. Full Autonomous AI Copilot Pipeline (Gemini Flash Tool Calling)
     if (this.hasGeminiKey) {
-      const geminiResult = await this.classifyIntentWithGemini(raw);
+      try {
+        const aiResponse = await this.aiAssistant.processUserMessage(raw, this.messages);
 
-      if (geminiResult) {
-        if (geminiResult.intentType === 'OFF_TOPIC') {
+        if (aiResponse.type === 'PROPOSAL' && aiResponse.proposal) {
           await this.pushBotMessage({
             sender: 'BOT',
-            status: 'OFF_TOPIC',
-            text:
-              geminiResult.friendlyMessage ||
-              `I'm Sense! I can only chat about the SchoolSense platform and help you manage your school tasks here.`,
+            status: 'PROPOSAL',
+            text: aiResponse.proposal.previewText,
+            proposal: aiResponse.proposal,
           }, startTime);
           return;
         }
 
-        // Natural conversation about greetings, thanks, or general SchoolSense platform questions
-        if (geminiResult.intentType === 'CONVERSATION' && (!geminiResult.workflowId || geminiResult.workflowId === 'NONE')) {
+        if (aiResponse.type === 'SEARCH_RESULTS') {
           await this.pushBotMessage({
             sender: 'BOT',
             status: 'INFO',
-            text:
-              geminiResult.friendlyMessage ||
-              this.getNaturalConversationalReply(q),
+            text: aiResponse.text || 'Search results:',
+            searchResults: aiResponse.searchResults,
           }, startTime);
           return;
         }
 
-        if (geminiResult.workflowId && geminiResult.workflowId !== 'NONE') {
-          matched = this.workflows.find((w) => w.id === geminiResult.workflowId) || null;
-          customBotNote = geminiResult.friendlyMessage || '';
+        if (aiResponse.type === 'NEEDS_API_KEY') {
+          await this.pushBotMessage({
+            sender: 'BOT',
+            status: 'INFO',
+            text: aiResponse.text || 'API key required.',
+            needsApiKey: true,
+          }, startTime);
+          return;
         }
+
+        if (aiResponse.type === 'TEXT' && aiResponse.text) {
+          matched = this.matchWorkflow(q);
+          if (matched && (q.includes('how to') || q.includes('guide') || q.includes('where is') || q.includes('take me') || q.includes('open'))) {
+            await this.pushBotMessage({
+              sender: 'BOT',
+              status: 'ALLOWED',
+              text: aiResponse.text,
+              workflow: matched,
+            }, startTime);
+            return;
+          }
+
+          await this.pushBotMessage({
+            sender: 'BOT',
+            status: 'INFO',
+            text: aiResponse.text,
+          }, startTime);
+          return;
+        }
+      } catch (err) {
+        console.warn('AI pipeline error, falling back to local workflow matcher:', err);
+      }
+    } else {
+      // If user is trying to add a student or perform an action without an API key
+      const isActionEnroll = /\b(add|enroll|admit|create|register)\b/i.test(q) && /\b(student|baccha|admission)\b/i.test(q);
+      if (isActionEnroll) {
+        await this.pushBotMessage({
+          sender: 'BOT',
+          status: 'INFO',
+          text: `Sense can automatically enroll this student for you with AI!\n\nTo enable autonomous student enrollment and campus actions, connect your Google Gemini API Key (1,500 daily requests free at Google AI Studio):`,
+          needsApiKey: true,
+        }, startTime);
+        return;
       }
     }
 

@@ -39,12 +39,6 @@ export class SchoolBrandingService {
 
       // 2. Dynamic Favicon: Show school logo or generated PNG/SVG monogram
       let logoUrl = school.logoUrl || school.logo_url;
-      if (!logoUrl && typeof localStorage !== 'undefined') {
-        const cached = localStorage.getItem('schoolsense_selected_school_logo');
-        if (cached && !cached.includes('/brand/icon.png')) {
-          logoUrl = cached;
-        }
-      }
       if (!logoUrl) {
         logoUrl = this.generateSchoolMonogramFavicon(school.name, school.code);
       }
@@ -129,6 +123,10 @@ export class SchoolBrandingService {
    */
   setFaviconHref(href: string): void {
     if (!this.doc || typeof this.doc.querySelector === 'undefined') return;
+
+    if (href.startsWith('data:image/svg+xml;utf8,<')) {
+      href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(href.slice(24));
+    }
 
     const cleanHref = href.split('?')[0].toLowerCase();
     const mimeType = (cleanHref.endsWith('.svg') || href.indexOf('image/svg') !== -1)

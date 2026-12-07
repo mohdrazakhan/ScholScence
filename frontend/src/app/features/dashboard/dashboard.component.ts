@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, effect } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, effect, computed, untracked } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,15 @@ import {
   standalone: true,
   imports: [CommonModule, RouterModule, FormsModule],
   template: `
-    <div class="space-y-6">
+    <div class="space-y-6" [attr.aria-busy]="isLoading">
+      <div *ngIf="isLoading" role="status" class="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+        Loading dashboard for the selected session…
+      </div>
+      <div *ngIf="loadError" role="alert" class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 flex items-center justify-between gap-3">
+        <span>{{ loadError }}</span>
+        <button type="button" (click)="loadDashboardStats(auth.activeAcademicSession()?.id)" class="rounded-lg border border-rose-300 px-3 py-1.5 font-semibold">Retry</button>
+      </div>
+      <ng-container *ngIf="stats && !isLoading && !loadError">
 
       <!-- ============================================================== -->
       <!-- 1. ADMIN & PRINCIPAL EXECUTIVE COMMAND CENTER                  -->
@@ -1900,6 +1909,7 @@ import {
 
       </ng-container>
 
+      </ng-container>
     </div>
   `,
   styles: [`
@@ -1983,10 +1993,17 @@ import {
     }
   `],
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   api = inject(ApiService);
   auth = inject(AuthService);
   stats: DashboardStats | null = null;
+  isLoading = false;
+  loadError = '';
+  private dashboardRequest?: Subscription;
+  private userContext = computed(() => {
+    const user = this.auth.currentUser();
+    return user ? JSON.stringify([user.id, user.school?.id, user.role, user.isSupportSession]) : '';
+  });
   selectedChildId = 'ALL';
   teacherStudentSearch = '';
   selectedMatrixModuleId: string | null = null;
@@ -1994,7 +2011,15 @@ export class DashboardComponent implements OnInit {
   constructor() {
     effect(() => {
       const activeSession = this.auth.activeAcademicSession();
-      this.loadDashboardStats(activeSession?.id);
+      const userContext = this.userContext();
+      untracked(() => {
+        if (userContext) this.loadDashboardStats(activeSession?.id);
+        else {
+          this.dashboardRequest?.unsubscribe();
+          this.stats = null;
+          this.isLoading = false;
+        }
+      });
     });
   }
 
@@ -2287,14 +2312,27 @@ export class DashboardComponent implements OnInit {
   }
 
   loadDashboardStats(academicYearId?: string) {
+    this.dashboardRequest?.unsubscribe();
+    this.stats = null;
+    this.loadError = '';
+    this.isLoading = true;
     const params = academicYearId ? { academicYearId } : undefined;
-    this.api.get<DashboardStats>('dashboard/overview', params).subscribe({
+    this.dashboardRequest = this.api.get<DashboardStats>('dashboard/overview', params).subscribe({
       next: (res) => {
         this.stats = res;
+        this.isLoading = false;
         if (res?.campusInfo) {
           this.auth.updateCurrentSchool(res.campusInfo);
         }
       },
+      error: () => {
+        this.isLoading = false;
+        this.loadError = 'Dashboard could not be loaded. Please try again.';
+      },
     });
+  }
+
+  ngOnDestroy(): void {
+    this.dashboardRequest?.unsubscribe();
   }
 }

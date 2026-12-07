@@ -1,3 +1,4 @@
+import { normalizeSchoolProfile } from '../utils/school-profile';
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, from, map, tap, of, throwError, switchMap } from 'rxjs';
@@ -644,12 +645,15 @@ export class AuthService {
 
   constructor() {
     const user = this.currentUser();
-    if (user?.school?.id && (!user.school.logoUrl || !user.school.logo_url || !user.school.name)) {
+    if (user?.school?.id) {
       this.syncSchoolProfileFromDb(user.school.id);
     }
     this.validateStoredSession();
 
     if (typeof window !== 'undefined') {
+      window.addEventListener('focus', () => {
+        if (this.currentUser()?.school?.id) void this.syncSchoolProfileFromDb();
+      });
       window.addEventListener('schoolsense_permissions_updated', ((event: CustomEvent) => {
         const detail = event.detail;
         const cur = this.currentUser();
@@ -752,38 +756,9 @@ export class AuthService {
           .eq('id', sId)
           .maybeSingle();
 
-        let metaObj: any = {};
-        if (school?.address_line2 && typeof school.address_line2 === 'string' && school.address_line2.startsWith('{')) {
-          try {
-            metaObj = JSON.parse(school.address_line2);
-          } catch {}
-        }
-
-        const merged = { ...(school || {}), ...metaObj };
-        let logo = merged?.logo_url || merged?.logoUrl;
-        let name = merged?.name;
-        let code = merged?.code;
-
-        // 2. Also check local profiles cache override
-        try {
-          const localProfiles = JSON.parse(localStorage.getItem('schoolsense_school_profiles') || '{}');
-          if (localProfiles[sId]) {
-            const lp = localProfiles[sId];
-            logo = lp.logoUrl || lp.logo_url || logo;
-            name = lp.name || name;
-            code = lp.code || code;
-          }
-        } catch (e) {}
-
-        if (logo || name || code) {
-          this.updateCurrentSchool({
-            ...merged,
-            name: name || this.currentUser()?.school?.name,
-            code: code || this.currentUser()?.school?.code,
-            logoUrl: logo,
-            logo_url: logo,
-          });
-        }
+        if (!school || this.currentUser()?.school?.id !== sId) return;
+        const merged = normalizeSchoolProfile(school);
+        this.updateCurrentSchool(merged);
       } catch (e) {
         console.warn('syncSchoolProfileFromDb error:', e);
       } finally {
@@ -804,7 +779,7 @@ export class AuthService {
     try {
       const { data } = await this.supabase
         .from('school_public_profiles')
-        .select('id, name, code, city, state, logo_url, affiliation_board, affiliation, motto')
+        .select('*')
         .eq('subdomain', clean)
         .maybeSingle();
       return data || null;
@@ -820,10 +795,10 @@ export class AuthService {
     let schoolData: any = null;
 
     try {
-      // Public, view-safe columns only — this runs before login.
+      // Use select('*') so it never breaks if custom contact columns are pending
       let query = this.supabase
         .from('school_public_profiles')
-        .select('id, name, code, city, state, logo_url, affiliation_board, affiliation, motto');
+        .select('*');
       if (isUuid) {
         query = query.eq('id', cleanId);
       } else {
@@ -832,8 +807,14 @@ export class AuthService {
       const { data, error } = await query.maybeSingle();
       if (!error && data) {
         schoolData = { ...data };
-      } else if (error && !isUuid) {
-        const { data: fallbackData } = await this.supabase.from('school_public_profiles').select('id, name, code, city, state, logo_url, affiliation_board, affiliation, motto').ilike('name', `%${cleanId}%`).maybeSingle();
+      } else if (error || !data) {
+        // Fallback: search by code or name
+        const { data: fallbackData } = await this.supabase
+          .from('school_public_profiles')
+          .select('*')
+          .or(`code.ilike.${cleanId},name.ilike.%${cleanId}%`)
+          .limit(1)
+          .maybeSingle();
         if (fallbackData) {
           schoolData = { ...fallbackData };
         }
@@ -842,32 +823,32 @@ export class AuthService {
       console.warn('getSchoolProfileById DB error:', e);
     }
 
-    try {
-      const localProfiles = JSON.parse(localStorage.getItem('schoolsense_school_profiles') || '{}');
-      const lp = localProfiles[cleanId] || (schoolData?.id && localProfiles[schoolData.id]) || (schoolData?.code && localProfiles[schoolData.code]);
-      if (lp) {
-        schoolData = { ...(schoolData || {}), ...lp };
-      }
-    } catch (e) {}
+    schoolData = normalizeSchoolProfile(schoolData);
 
-    if (schoolData || cleanId) {
-      const sName = schoolData?.name || cleanId;
-      const sCode = schoolData?.code || cleanId;
-      const logo = schoolData?.logoUrl || schoolData?.logo_url || null;
+    // CRITICAL: NEVER return a UUID as the school name! Only return if a real school name exists.
+    if (schoolData && schoolData.name && !/^[0-9a-f-]{36}$/i.test(schoolData.name)) {
+      const logo = schoolData.logoUrl || schoolData.logo_url || null;
 
       return {
         ...schoolData,
-        name: schoolData?.name || sName,
-        code: schoolData?.code || sCode,
+        name: schoolData.name,
+        code: schoolData.code || '',
         logo_url: logo,
         logoUrl: logo,
-        affiliation: schoolData?.affiliation || 'Affiliated to CBSE',
-        affiliation_board: schoolData?.affiliation_board || schoolData?.affiliationBoard || 'CBSE',
-        affiliationBoard: schoolData?.affiliationBoard || schoolData?.affiliation_board || 'CBSE',
-        affiliation_number: schoolData?.affiliation_number || schoolData?.affiliationNumber || '',
-        affiliationNumber: schoolData?.affiliationNumber || schoolData?.affiliation_number || '',
-        tagline: schoolData?.tagline || schoolData?.motto || '',
-        motto: schoolData?.motto || schoolData?.tagline || '',
+        address_line1: schoolData.address_line1 || schoolData.address || '',
+        address_line2: schoolData.address_line2 || '',
+        city: schoolData.city || '',
+        state: schoolData.state || '',
+        postal_code: schoolData.postal_code || '',
+        phone: schoolData.phone || '',
+        email: schoolData.email || '',
+        affiliation: schoolData.affiliation || 'Affiliated to CBSE',
+        affiliation_board: schoolData.affiliation_board || schoolData.affiliationBoard || 'CBSE',
+        affiliationBoard: schoolData.affiliationBoard || schoolData.affiliation_board || 'CBSE',
+        affiliation_number: schoolData.affiliation_number || schoolData.affiliationNumber || '',
+        affiliationNumber: schoolData.affiliationNumber || schoolData.affiliation_number || '',
+        tagline: schoolData.tagline || schoolData.motto || '',
+        motto: schoolData.motto || schoolData.tagline || '',
       };
     }
     return null;
@@ -905,38 +886,33 @@ export class AuthService {
         data = dbData || [];
       }
 
-      const localProfiles = JSON.parse(localStorage.getItem('schoolsense_school_profiles') || '{}');
-
       const results = (data || [])
         .filter((s: any) => (s.name || '').toLowerCase().includes(query.toLowerCase()))
         .map((s: any) => {
-          let metaObj = {};
           const merged = { ...s };
-          const lp = localProfiles[s.id] || localProfiles[s.code] || {};
-          const resolvedLogo = lp.logoUrl || lp.logo_url || merged.logo_url || merged.logoUrl || null;
+          const resolvedLogo = merged.logo_url ?? merged.logoUrl ?? null;
 
           return {
             ...merged,
-            ...lp,
             id: s.id,
-            name: lp.name || merged.name,
+            name: merged.name,
             code: s.code,
             logo_url: resolvedLogo,
             logoUrl: resolvedLogo,
-            address_line1: lp.address || lp.address_line1 || s.address_line1 || '',
-            city: lp.city || s.city || '',
-            state: lp.state || s.state || '',
-            phone: lp.phone || s.phone || '',
-            email: lp.email || s.email || '',
-            motto: lp.motto || s.motto || merged.motto || '',
-            affiliation: lp.affiliation || s.affiliation || merged.affiliation || '',
-            affiliation_board: lp.affiliation_board || lp.affiliationBoard || merged.affiliation_board || merged.affiliationBoard || 'CBSE',
-            affiliationBoard: lp.affiliationBoard || lp.affiliation_board || merged.affiliationBoard || merged.affiliation_board || 'CBSE',
-            affiliation_number: lp.affiliation_number || lp.affiliationNumber || merged.affiliation_number || merged.affiliationNumber || '',
-            affiliationNumber: lp.affiliationNumber || lp.affiliation_number || merged.affiliationNumber || merged.affiliation_number || '',
-            custom_board_name: lp.custom_board_name || lp.customBoardName || merged.custom_board_name || merged.customBoardName || '',
-            customBoardName: lp.customBoardName || lp.custom_board_name || merged.customBoardName || merged.custom_board_name || '',
-            tagline: lp.tagline || lp.motto || merged.tagline || merged.motto || '',
+            address_line1: s.address_line1 || '',
+            city: s.city || '',
+            state: s.state || '',
+            phone: s.phone || '',
+            email: s.email || '',
+            motto: s.motto || merged.motto || '',
+            affiliation: s.affiliation || merged.affiliation || '',
+            affiliation_board: merged.affiliation_board || merged.affiliationBoard || 'CBSE',
+            affiliationBoard: merged.affiliationBoard || merged.affiliation_board || 'CBSE',
+            affiliation_number: merged.affiliation_number || merged.affiliationNumber || '',
+            affiliationNumber: merged.affiliationNumber || merged.affiliation_number || '',
+            custom_board_name: merged.custom_board_name || merged.customBoardName || '',
+            customBoardName: merged.customBoardName || merged.custom_board_name || '',
+            tagline: merged.tagline || merged.motto || '',
           };
         });
 
@@ -1140,7 +1116,8 @@ export class AuthService {
   updateCurrentSchool(schoolData: any): void {
     const current = this.currentUser();
     if (!current || !current.school) return;
-    const logo = schoolData.logoUrl || schoolData.logo_url || current.school.logoUrl || current.school.logo_url;
+    const hasLogo = Object.prototype.hasOwnProperty.call(schoolData, 'logo_url') || Object.prototype.hasOwnProperty.call(schoolData, 'logoUrl');
+    const logo = hasLogo ? (schoolData.logo_url ?? schoolData.logoUrl ?? null) : (current.school.logo_url ?? current.school.logoUrl ?? null);
     const name = schoolData.name || current.school.name;
     const code = schoolData.code || current.school.code;
     const updatedUser: User = {
@@ -1157,9 +1134,8 @@ export class AuthService {
     this.currentUser.set(updatedUser);
     try {
       localStorage.setItem(this.USER_KEY, JSON.stringify(updatedUser));
-      if (logo) {
-        localStorage.setItem('schoolsense_selected_school_logo', logo);
-      }
+      if (logo) localStorage.setItem('schoolsense_selected_school_logo', logo);
+      else localStorage.removeItem('schoolsense_selected_school_logo');
       if (name) {
         localStorage.setItem('schoolsense_selected_school_name', name);
       }
@@ -1326,7 +1302,7 @@ export class AuthService {
       const sub = subMap.get(s.id) || localSubs[s.id];
       const wallet = walletMap.get(s.id) || localWallets[s.id];
       const localProfile = localProfiles[s.id] || {};
-      const resolvedLogo = localProfile.logoUrl || localProfile.logo_url || s.logo_url || s.logoUrl || '';
+      const resolvedLogo = s.logo_url ?? s.logoUrl ?? '';
       const resolvedDisabledServices = Array.isArray(localProfile.disabledServices)
         ? localProfile.disabledServices
         : (Array.isArray(s.disabled_services) ? s.disabled_services : (Array.isArray(s.disabledServices) ? s.disabledServices : []));
@@ -1795,13 +1771,6 @@ export class AuthService {
           const localProfiles = JSON.parse(localStorage.getItem('schoolsense_school_profiles') || '{}');
           if (user.school.id && localProfiles[user.school.id]) {
             const lp = localProfiles[user.school.id];
-            const logo = lp.logoUrl || lp.logo_url || user.school.logoUrl || user.school.logo_url;
-            if (logo) {
-              user.school.logoUrl = logo;
-              user.school.logo_url = logo;
-            }
-            if (lp.name) user.school.name = lp.name;
-            if (lp.code) user.school.code = lp.code;
             if (Array.isArray(lp.disabledServices)) {
               user.school.disabledServices = lp.disabledServices;
             }
