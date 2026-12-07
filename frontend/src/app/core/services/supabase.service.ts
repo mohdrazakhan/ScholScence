@@ -98,6 +98,7 @@ const ALLOWED_PERSISTENT_KEYS = new Set<string>([
   'schoolsense_selected_school_code',
   'schoolsense_selected_school_logo',
   'schoolsense_school_profiles',
+  'schoolsense_sidebar_collapsed',
 ]);
 
 function isAllowedPersistentKey(key: string): boolean {

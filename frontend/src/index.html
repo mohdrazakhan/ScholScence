@@ -104,6 +104,10 @@
       } catch(e) {}
     })();
   </script>
+  <!-- Default Favicon Tags -->
+  <link rel="icon" type="image/png" href="/brand/icon.png" id="app-favicon">
+  <link rel="shortcut icon" type="image/png" href="/brand/icon.png" id="app-shortcut-favicon">
+
   <script>
     (function() {
       try {
@@ -186,33 +190,35 @@
           } catch(e) {}
         }
 
-        if (!targetFavicon) {
-          targetFavicon = '/brand/icon.png';
+        if (targetFavicon) {
+          if (targetFavicon.indexOf('data:image/svg+xml;utf8,<') === 0) {
+            targetFavicon = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(targetFavicon.slice(24));
+          }
+          var cleanFav = targetFavicon.split('?')[0].toLowerCase();
+          var mime = (cleanFav.endsWith('.svg') || targetFavicon.indexOf('image/svg') !== -1)
+            ? 'image/svg+xml'
+            : (cleanFav.endsWith('.png') || targetFavicon.indexOf('image/png') !== -1)
+            ? 'image/png'
+            : (cleanFav.endsWith('.jpg') || cleanFav.endsWith('.jpeg') || targetFavicon.indexOf('image/jpeg') !== -1)
+            ? 'image/jpeg'
+            : (cleanFav.endsWith('.webp') || targetFavicon.indexOf('image/webp') !== -1)
+            ? 'image/webp'
+            : 'image/x-icon';
+
+          var fav = document.getElementById('app-favicon');
+          if (fav) {
+            fav.type = mime;
+            fav.href = targetFavicon;
+          }
+          var shortFav = document.getElementById('app-shortcut-favicon');
+          if (shortFav) {
+            shortFav.type = mime;
+            shortFav.href = targetFavicon;
+          }
         }
-
-        var cleanFav = targetFavicon.split('?')[0].toLowerCase();
-        var mime = (cleanFav.endsWith('.svg') || targetFavicon.indexOf('image/svg') !== -1)
-          ? 'image/svg+xml'
-          : (cleanFav.endsWith('.png') || targetFavicon.indexOf('image/png') !== -1)
-          ? 'image/png'
-          : (cleanFav.endsWith('.jpg') || cleanFav.endsWith('.jpeg') || targetFavicon.indexOf('image/jpeg') !== -1)
-          ? 'image/jpeg'
-          : (cleanFav.endsWith('.webp') || targetFavicon.indexOf('image/webp') !== -1)
-          ? 'image/webp'
-          : 'image/x-icon';
-
-        document.write('<link rel="icon" type="' + mime + '" href="' + targetFavicon + '" id="app-favicon">');
-        document.write('<link rel="shortcut icon" type="' + mime + '" href="' + targetFavicon + '" id="app-shortcut-favicon">');
-      } catch (e) {
-        document.write('<link rel="icon" type="image/png" href="/brand/icon.png" id="app-favicon">');
-        document.write('<link rel="shortcut icon" href="/brand/icon.png" id="app-shortcut-favicon">');
-      }
+      } catch (e) {}
     })();
   </script>
-  <noscript>
-    <link rel="icon" type="image/png" href="/brand/icon.png" id="app-favicon">
-    <link rel="shortcut icon" href="/brand/icon.png" id="app-shortcut-favicon">
-  </noscript>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">

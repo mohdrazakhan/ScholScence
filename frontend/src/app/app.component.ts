@@ -30,7 +30,7 @@ export class AppComponent implements OnInit {
           }
         }
       }
-    });
+    }, { allowSignalWrites: true });
   }
 
   ngOnInit() {

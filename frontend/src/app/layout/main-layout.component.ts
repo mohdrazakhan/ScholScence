@@ -1,7 +1,8 @@
-import { Component, inject, OnInit, OnDestroy, effect, computed } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, effect, computed, HostListener, DestroyRef, untracked } from '@angular/core';
 import { ModalService } from '../core/services/modal.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, NavigationEnd } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { filter } from 'rxjs/operators';
@@ -25,6 +26,7 @@ export interface SubMenuItem {
 export interface NavGroup {
   id: string;
   label: string;
+  badge?: string;
   roles?: string[]; // If undefined, visible to all
   service?: string; // Feature service code
   expanded?: boolean;
@@ -62,46 +64,51 @@ export interface RoleSectionItem {
                'translate-x-0': isMobileSidebarOpen,
                '-translate-x-full': !isMobileSidebarOpen,
                'lg:translate-x-0': true,
-               'lg:w-72': !isDesktopSidebarCollapsed,
-               'lg:w-0': isDesktopSidebarCollapsed,
-               'lg:opacity-100': !isDesktopSidebarCollapsed,
-               'lg:opacity-0': isDesktopSidebarCollapsed,
-               'border-r': !isDesktopSidebarCollapsed
+               'lg:w-64': !isSidebarRail,
+               'lg:w-20': isSidebarRail,
+               'w-64': true,
+               'overflow-hidden': !isSidebarRail,
+               'overflow-visible': isSidebarRail
              }"
-             class="fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200/90 shadow-[4px_0_20px_rgba(0,0,0,0.03)] flex flex-col transition-all duration-300 ease-in-out lg:static lg:flex-shrink-0 overflow-hidden select-none">
+             class="fixed inset-y-0 left-0 z-50 bg-white border-r border-slate-200/90 shadow-[4px_0_20px_rgba(0,0,0,0.03)] flex flex-col transition-all duration-300 ease-in-out lg:static lg:flex-shrink-0 select-none">
         
-        <div class="w-72 flex flex-col h-full flex-shrink-0 bg-white">
+        <div class="w-full flex flex-col h-full min-h-0 bg-white transition-all duration-300">
           
-          <!-- Brand / Campus Header (Seamless on surface with hamburger after school name) -->
-          <div class="h-16 flex items-center justify-between px-4 border-b border-slate-100 bg-white flex-shrink-0">
-            <div class="flex items-center gap-3 min-w-0 flex-1">
-              <div class="w-9 h-9 rounded-xl bg-slate-900 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs overflow-hidden border border-slate-200">
-                <img *ngIf="getSchoolLogoUrl()" [src]="getSchoolLogoUrl()" class="w-full h-full object-contain p-0.5 bg-white" alt="School Logo" />
+          <!-- Brand / Campus Header (Seamless on surface with prominent school name & hamburger) -->
+          <div class="min-h-16 py-2.5 flex items-center border-b border-slate-100 bg-white flex-shrink-0 transition-all duration-300"
+               [ngClass]="isSidebarRail ? 'justify-center px-2' : 'justify-between px-3'">
+
+            <!-- Expanded Brand Info -->
+            <div *ngIf="!isSidebarRail" class="flex items-center gap-2 min-w-0 flex-1 animate-fadeIn">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-950 text-white font-black text-base flex items-center justify-center shrink-0 shadow-xs overflow-hidden border border-slate-200">
+                <img *ngIf="getSchoolLogoUrl()" [src]="getSchoolLogoUrl()" class="w-full h-full object-contain p-1 bg-white" alt="School Logo" />
                 <span *ngIf="!getSchoolLogoUrl()">{{ (auth.currentUser()?.school?.name || 'S').charAt(0).toUpperCase() }}</span>
               </div>
               <div class="min-w-0 flex-1">
-                <h1 class="text-xs font-black text-slate-900 tracking-tight leading-tight truncate"
+                <h1 class="text-[13px] font-bold text-slate-900 tracking-tight leading-snug school-name"
                     [title]="auth.currentUser()?.school?.name || 'SchoolSense'">
                   {{ auth.currentUser()?.school?.name || 'SchoolSense' }}
                 </h1>
-                <div class="flex items-center gap-1.5 mt-0.5">
-                  <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Campus OS</span>
-                  <span class="text-[9px] font-medium text-slate-500">• {{ displayRole }}</span>
+                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                  <span class="text-[10px] font-semibold text-slate-500 truncate" [title]="displayRole">{{ displayRole }}</span>
                 </div>
               </div>
             </div>
 
-            <!-- Hamburger Button inside slider after school name -->
-            <button type="button" (click)="toggleSidebar()" title="Collapse Sidebar"
-                    class="p-2 ml-2 rounded-xl text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer flex items-center justify-center border border-slate-200 shadow-xs shrink-0">
+            <!-- Hamburger Button inside sidebar header (Collapses to icons when expanded, Expands when clicked) -->
+            <button type="button" (click)="toggleSidebar()"
+                    [title]="!isDesktopViewport ? 'Close Menu' : (isSidebarRail ? 'Expand Sidebar' : 'Collapse Sidebar')"
+                    [attr.aria-expanded]="!isDesktopViewport ? isMobileSidebarOpen : !isSidebarRail"
+                    class="p-1.5 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer flex items-center justify-center border border-slate-200 shadow-xs shrink-0"
+                    [class.ml-2]="!isSidebarRail">
               <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
           </div>
 
-          <!-- Clean Search Bar -->
-          <div class="px-3.5 py-2.5 border-b border-slate-100 flex-shrink-0 bg-white">
+          <!-- Clean Search Bar (Shown when expanded) -->
+          <div *ngIf="!isSidebarRail" class="px-3 py-2 border-b border-slate-100 flex-shrink-0 bg-white animate-fadeIn">
             <div class="relative">
               <input type="text" [(ngModel)]="menuSearchQuery" (input)="filterMenu()"
                      placeholder="Search menu..."
@@ -117,142 +124,188 @@ export interface RoleSectionItem {
               </button>
             </div>
           </div>
+          <!-- Collapsed Search Icon Button -->
+          <div *ngIf="isSidebarRail" class="hidden lg:flex items-center justify-center py-2.5 border-b border-slate-100 flex-shrink-0 bg-white">
+            <button (click)="toggleSidebar()" title="Search menu (Expand sidebar)"
+                    class="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </button>
+          </div>
 
           <!-- Navigation Links with Accordion Groups & Sub-headings -->
-          <nav class="flex-1 px-2.5 py-2 space-y-1 overflow-y-auto custom-clay-scroll">
+          <nav aria-label="School navigation" class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-1.5 space-y-0.5 custom-clay-scroll no-scrollbar transition-all duration-300 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+               [ngClass]="{
+                 'px-2.5': !isSidebarRail,
+                 'px-2': isSidebarRail
+               }">
             
-            <ng-container *ngFor="let group of visibleNavGroups">
+            <ng-container *ngFor="let group of visibleNavGroups; let idx = index">
+              <!-- Category Section Header -->
+              <div *ngIf="getGroupCategory(idx)"
+                   class="px-2 pt-3 pb-1 text-[10px] font-black tracking-wider uppercase text-slate-400 select-none animate-fadeIn flex items-center justify-between">
+                <span>{{ getGroupCategory(idx) }}</span>
+                <span class="w-5 h-px bg-slate-200/80"></span>
+              </div>
               
-              <!-- CASE 1: DIRECT LINK (e.g. Dashboard, Attendance, Homework, Exams) -->
-              <div *ngIf="!group.children || group.children.length === 0">
+              <!-- CASE 1: DIRECT LINK (e.g. Dashboard, Attendance, Homework, Exams, Fees, Documents...) -->
+              <div *ngIf="!group.children || group.children.length === 0" class="relative group">
                 <a [routerLink]="group.route"
                    [queryParams]="group.queryParams"
                    (click)="isMobileSidebarOpen = false"
-                   class="group relative flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer hover:bg-slate-50 hover:text-slate-900 text-slate-600"
-                   [class.active-nav-item]="isDirectActive(group)">
+                   [title]="group.label"
+                   class="group relative flex items-center rounded-xl text-[13px] font-bold transition-all cursor-pointer hover:bg-slate-50 hover:text-slate-900 text-slate-600"
+                   [ngClass]="{
+                     'justify-between px-2.5 py-1.5': !isSidebarRail,
+                     'justify-center p-2': isSidebarRail,
+                     'active-nav-item': isDirectActive(group)
+                   }">
                   
-                  <div class="flex items-center gap-3 min-w-0">
+                  <div class="flex items-center min-w-0" [ngClass]="isSidebarRail ? 'justify-center' : 'gap-2.5'">
                     <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all border"
                          [ngClass]="isDirectActive(group) 
                                      ? 'bg-slate-200/80 border-white/80 text-slate-900 shadow-[inset_1px_1px_2px_#ffffff,0_2px_5px_rgba(15,23,42,0.06)]' 
                                      : 'bg-slate-100/90 border-white/60 text-slate-600 shadow-[inset_1px_1px_2px_#ffffff,0_1px_3px_rgba(15,23,42,0.03)] group-hover:bg-slate-200/70 group-hover:text-slate-900'">
-                      <svg *ngIf="group.id === 'dashboard'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'sense'" class="w-4 h-4 text-indigo-600" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2L14.5 8.5L21 11L14.5 13.5L12 20L9.5 13.5L3 11L9.5 8.5L12 2Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                        <circle cx="19" cy="5" r="1.5" fill="currentColor"/>
+                      </svg>
+                      <svg *ngIf="group.id === 'dashboard'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8" />
                         <rect x="13.5" y="3.5" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8" />
                         <rect x="3.5" y="13.5" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8" />
                         <rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8" />
                       </svg>
-                      <svg *ngIf="group.id === 'attendance'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'attendance'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <rect x="4" y="4" width="16" height="17" rx="3" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" />
                         <path d="M9 12.5l2 2 4.5-4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
-                      <svg *ngIf="group.id === 'homework'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'homework'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <rect x="4" y="4" width="14" height="16" rx="2.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" />
                         <path d="M14.5 6.5l3 3M11 13l6.5-6.5a1.5 1.5 0 012.12 2.12L13.12 15.12 10 16l.88-3.12z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
-                      <svg *ngIf="group.id === 'exams'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'exams'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <rect x="4" y="12" width="4" height="8" rx="1.2" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" />
                         <rect x="10" y="8" width="4" height="12" rx="1.2" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" />
                         <rect x="16" y="4" width="4" height="16" rx="1.2" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.8" />
                       </svg>
-                      <svg *ngIf="group.id === 'fees'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'fees'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" />
                         <path d="M9.5 8.5h5M9.5 11.5h5M9.5 8.5c1.5 0 2.5 1 2.5 2.5s-1 2.5-2.5 2.5l4 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
-                      <svg *ngIf="group.id === 'documents'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'documents'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="M14 2V8H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                         <path d="M16 13H8M16 17H8M10 9H8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
-                      <svg *ngIf="group.id === 'transport'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'transport'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <rect x="4" y="4" width="16" height="13" rx="3" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" />
                         <path d="M4 11h16M7.5 17v2.5M16.5 17v2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                         <circle cx="8" cy="14" r="1" fill="currentColor" />
                         <circle cx="16" cy="14" r="1" fill="currentColor" />
                       </svg>
-                      <svg *ngIf="group.id === 'communication'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'communication'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <path d="M17 5.5L8.5 9H5.5A2 2 0 003.5 11v2a2 2 0 002 2h3l8.5 3.5V5.5z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="M20 9.5a3 3 0 010 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                       </svg>
-                      <svg *ngIf="group.id === 'complaints'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'complaints'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                       </svg>
-                      <svg *ngIf="group.id === 'subscription'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'subscription'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <rect x="3" y="5" width="18" height="14" rx="3" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" />
                         <path d="M3 10h18M7 15h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                       </svg>
-                      <svg *ngIf="group.id === 'staff_users' || group.id === 'employees'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'staff_users' || group.id === 'employees'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <circle cx="9.5" cy="8" r="3.2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8" />
                         <path d="M3.5 19c0-2.8 2.7-5 6-5s6 2.2 6 5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                         <path d="M16 7a2.8 2.8 0 010 5.4M17.5 14.5c2 .5 3.5 2 3.5 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
                       </svg>
                     </div>
-                    <span class="truncate">{{ group.label }}</span>
+                    <span *ngIf="!isSidebarRail" class="truncate flex items-center gap-1.5">
+                      <span class="truncate">{{ group.label }}</span>
+                      <span *ngIf="group.badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-2xs">
+                        {{ group.badge }}
+                      </span>
+                    </span>
                   </div>
                 </a>
+
+
               </div>
 
               <!-- CASE 2: ACCORDION HEADING WITH SUB-HEADINGS (Timetable, Academics, Onboarding, Employees, ID Card) -->
-              <div *ngIf="group.children && group.children.length > 0" class="space-y-0.5">
+              <div *ngIf="group.children && group.children.length > 0" class="relative group space-y-0.5">
                 
-                <!-- Main Heading (Clean div role="button") -->
-                <div role="button" tabindex="0" (click)="toggleGroup(group)"
-                     class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer hover:bg-slate-50 hover:text-slate-900 text-slate-600"
-                     [class.bg-slate-100]="group.expanded"
-                     [class.text-slate-900]="group.expanded">
+                <!-- Keyboard-accessible accordion heading -->
+                <button type="button" (click)="onGroupHeaderClick(group)"
+                     [attr.aria-expanded]="!isSidebarRail && group.expanded" [attr.aria-label]="group.label"
+                     [title]="group.label"
+                     class="w-full flex items-center rounded-xl text-[13px] font-bold transition-all cursor-pointer hover:bg-slate-50 hover:text-slate-900 text-slate-600"
+                     [ngClass]="{
+                       'justify-between px-2.5 py-1.5': !isSidebarRail,
+                       'justify-center p-2': isSidebarRail,
+                       'bg-slate-100 text-slate-900': group.expanded && !isSidebarRail,
+                       'active-nav-item': isGroupActive(group) && isSidebarRail
+                     }">
                   
-                  <div class="flex items-center gap-3 min-w-0">
+                  <div class="flex items-center min-w-0" [ngClass]="isSidebarRail ? 'justify-center' : 'gap-2.5'">
                     <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all border"
                          [ngClass]="isGroupActive(group)
                                      ? 'bg-slate-200/80 border-white/80 text-slate-900 shadow-[inset_1px_1px_2px_#ffffff,0_2px_5px_rgba(15,23,42,0.06)]'
                                      : 'bg-slate-100/90 border-white/60 text-slate-600 shadow-[inset_1px_1px_2px_#ffffff,0_1px_3px_rgba(15,23,42,0.03)] group-hover:bg-slate-200/70 group-hover:text-slate-900'">
                       <!-- Icon for Super Admin Onboarding -->
-                      <svg *ngIf="group.id === 'super-admin'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'super-admin'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <rect x="5" y="4" width="14" height="16" rx="2.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" />
                         <path d="M9 8h2m2 0h2M9 12h2m2 0h2M10 20v-4h4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
                       <!-- Icon for Timetable -->
-                      <svg *ngIf="group.id === 'timetable'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'timetable'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" />
                         <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                       </svg>
                       <!-- Icon for Academics -->
-                      <svg *ngIf="group.id === 'academics'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'academics'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
                       <!-- Icon for Employees -->
-                      <svg *ngIf="group.id === 'employees' || group.id === 'staff_users'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'employees' || group.id === 'staff_users'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <circle cx="9.5" cy="8" r="3.2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8" />
                         <path d="M3.5 19c0-2.8 2.7-5 6-5s6 2.2 6 5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                         <path d="M16 7a2.8 2.8 0 010 5.4M17.5 14.5c2 .5 3.5 2 3.5 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
                       </svg>
                       <!-- Icon for ID Card -->
-                      <svg *ngIf="group.id === 'id_card'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'id_card'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" />
                         <circle cx="9" cy="10" r="2" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.5" />
                         <path d="M6 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5M14 9h4M14 12h4M14 15h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                       </svg>
                       <!-- Icon for Communication (fallback if accordion) -->
-                      <svg *ngIf="group.id === 'communication'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                      <svg *ngIf="group.id === 'communication'" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                         <path d="M17 5.5L8.5 9H5.5A2 2 0 003.5 11v2a2 2 0 002 2h3l8.5 3.5V5.5z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="M20 9.5a3 3 0 010 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                       </svg>
                     </div>
-                    <span class="truncate">{{ group.label }}</span>
+                    <span *ngIf="!isSidebarRail" class="truncate flex items-center gap-1.5">
+                      <span class="truncate">{{ group.label }}</span>
+                      <span *ngIf="group.badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-2xs">
+                        {{ group.badge }}
+                      </span>
+                    </span>
                   </div>
 
                   <!-- Dropdown Chevron Arrow -->
-                  <div class="w-5 h-5 rounded flex items-center justify-center transition-transform duration-200"
+                  <div *ngIf="!isSidebarRail" class="w-5 h-5 rounded flex items-center justify-center transition-transform duration-200"
                        [class.rotate-180]="group.expanded">
                     <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
                   </div>
-                </div>
+                </button>
 
-                <!-- Sub-menu Items (Clean Indented Links, No Card Box) -->
-                <div *ngIf="group.expanded" class="ml-4 pl-3 border-l border-slate-200/80 py-1 space-y-0.5 animate-fadeIn">
+                <!-- Sub-menu Items (Clean Indented Links when expanded) -->
+                <div *ngIf="!isSidebarRail && group.expanded" class="ml-4 pl-3 border-l border-slate-200/80 py-1 space-y-0.5 animate-fadeIn">
                   <a *ngFor="let sub of group.children"
                      [routerLink]="sub.route"
                      [queryParams]="sub.queryParams"
@@ -270,6 +323,7 @@ export interface RoleSectionItem {
                   </a>
                 </div>
 
+
               </div>
 
             </ng-container>
@@ -279,12 +333,119 @@ export interface RoleSectionItem {
             </div>
           </nav>
 
-          <!-- Sidebar Bottom Subtle Tag (No signout here; moved to top right) -->
-          <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-center gap-2 text-[10px] font-semibold text-slate-400 flex-shrink-0">
-            <svg class="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-            <span>Campus OS • Protected</span>
+          <!-- ========================================================== -->
+          <!-- SIDEBAR EXPANDED BOTTOM CONTENT: WIDGETS & USER PROFILE    -->
+          <!-- ========================================================== -->
+          <div *ngIf="!isSidebarRail" class="flex-shrink-0 border-t border-slate-100 bg-white space-y-2 pt-2 pb-1.5 animate-fadeIn">
+
+            <!-- Quick Campus & Academic Session Status Widget -->
+            <div class="mx-2.5 p-2.5 rounded-2xl bg-gradient-to-br from-slate-50 via-indigo-50/20 to-slate-100/60 border border-slate-200/80 shadow-2xs">
+              <div class="flex items-center justify-between gap-1.5 mb-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                  <span class="text-[11px] font-black uppercase tracking-wider text-slate-700 truncate"
+                        [title]="auth.activeAcademicSession()?.name || 'Active Session'">
+                    AY {{ auth.activeAcademicSession()?.name || 'Not selected' }}
+                  </span>
+                </div>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                  Active
+                </span>
+              </div>
+
+              <!-- Quick Shortcut Action Buttons -->
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" (click)="openSupportModal()"
+                        title="Open Campus Helpdesk & Support"
+                        class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-white hover:bg-slate-100/90 text-slate-700 text-[11px] font-bold border border-slate-200/80 transition-colors shadow-2xs active:scale-95 cursor-pointer">
+                  <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+                  </svg>
+                  <span class="truncate">Helpdesk</span>
+                </button>
+                <a routerLink="/sense" (click)="isMobileSidebarOpen = false"
+                   title="Open Sense AI Copilot"
+                   class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition-all shadow-xs active:scale-95 cursor-pointer">
+                  <svg class="w-3.5 h-3.5 text-indigo-200 shrink-0" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2L14.5 8.5L21 11L14.5 13.5L12 20L9.5 13.5L3 11L9.5 8.5L12 2Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    <circle cx="19" cy="5" r="1.5" fill="currentColor"/>
+                  </svg>
+                  <span class="truncate">Sense AI</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Current User Profile & Quick Actions -->
+            <div class="mx-2.5 px-2.5 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <div class="w-8 h-8 rounded-lg bg-slate-900 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs border border-slate-200">
+                  {{ userInitial }}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-slate-900 truncate leading-tight" [title]="userFullName">{{ userFullName }}</p>
+                  <p class="text-[10px] font-medium text-slate-500 truncate mt-0.5" [title]="auth.currentUser()?.email || displayRole">
+                    {{ auth.currentUser()?.email || displayRole }}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button *ngIf="canAccessSettings" type="button" (click)="openSchoolProfileModal()"
+                        title="School Profile & Settings"
+                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </button>
+                <button type="button" (click)="auth.logout()"
+                        title="Sign Out"
+                        class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Footer Meta & Protection Badge -->
+            <div class="px-3.5 pt-0.5 pb-1 flex items-center justify-between text-[10px] font-medium text-slate-400">
+              <div class="flex items-center gap-1.5">
+                <svg class="w-3 h-3 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+                <span>Campus OS • Protected</span>
+              </div>
+              <span class="text-[9px] font-bold text-slate-400">v2.4</span>
+            </div>
+
+          </div>
+
+          <!-- ========================================================== -->
+          <!-- SIDEBAR COLLAPSED BOTTOM CONTENT: COMPACT ICONS            -->
+          <!-- ========================================================== -->
+          <div *ngIf="isSidebarRail" class="p-2 border-t border-slate-100 flex flex-col items-center gap-1.5 bg-white flex-shrink-0 animate-fadeIn">
+            <button *ngIf="canAccessSettings" type="button" (click)="openSchoolProfileModal()"
+                    title="School Profile & Settings"
+                    class="w-8 h-8 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+            <button type="button" (click)="openSupportModal()"
+                    title="Campus Helpdesk"
+                    class="w-8 h-8 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition-colors cursor-pointer">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+            </button>
+            <button type="button" (click)="auth.logout()"
+                    [title]="'Sign Out (' + userFullName + ')'"
+                    class="w-8 h-8 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+            </button>
           </div>
 
         </div>
@@ -293,7 +454,7 @@ export interface RoleSectionItem {
       <!-- ================================================================================== -->
       <!-- MAIN CONTENT AREA                                                                  -->
       <!-- ================================================================================== -->
-      <div class="flex-1 flex flex-col min-w-0 bg-[#edf2f7]">
+      <div class="flex-1 flex flex-col min-w-0 min-h-0 bg-[#edf2f7]">
         
         <!-- Binary Support Mode Global Banner with Multi-Role View Switcher -->
         <div *ngIf="auth.isSupportSession()"
@@ -425,7 +586,7 @@ export interface RoleSectionItem {
         </div>
 
         <!-- Top Navigation Header -->
-        <header class="min-h-16 h-auto sm:h-16 py-1.5 sm:py-0 border-b flex items-center justify-between px-3 sm:px-6 lg:px-8 flex-shrink-0 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-all duration-700"
+        <header class="portal-header gap-2 min-h-16 h-auto py-2 border-b flex items-center justify-between px-3 sm:px-6 lg:px-8 flex-shrink-0 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-all duration-700"
                 [ngClass]="headerWeatherClass"
                 [ngStyle]="headerWeatherStyle">
           <!-- Top Left for Root Super Admin (SchoolSense Brand Logo + Tagline + Admin Panel) -->
@@ -452,14 +613,8 @@ export interface RoleSectionItem {
 
           <!-- Top Left for School Users & Support Mode (Header Details) -->
           <div *ngIf="!isSuperAdminOnly()" class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 mr-2">
-            <!-- Sidebar Unhide Button (shown when collapsed or on mobile) -->
-            <button *ngIf="isDesktopSidebarCollapsed" type="button" (click)="toggleSidebar()" title="Open Sidebar"
-                    class="w-9 h-9 rounded-xl text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer hidden lg:flex items-center justify-center border border-slate-200 shadow-2xs shrink-0">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-            <button type="button" (click)="toggleSidebar()" title="Open Sidebar"
+            <!-- Mobile Sidebar Toggle Button -->
+            <button type="button" (click)="toggleSidebar()" title="Toggle Menu"
                     class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-[#222228] transition-colors cursor-pointer flex lg:hidden items-center justify-center border border-slate-200/80 dark:border-[#282830] shadow-2xs shrink-0">
               <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -467,7 +622,7 @@ export interface RoleSectionItem {
             </button>
 
             <!-- Dynamic Real-Time Weather & Sun/Moon Intensity Claymorphic Vector Art Badge (Both Light & Dark Theme) -->
-            <div class="shrink-0 flex items-center justify-center">
+            <div class="shrink-0 hidden sm:flex items-center justify-center">
               <span class="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl border flex items-center justify-center shrink-0 transition-all duration-700 relative overflow-hidden"
                     [ngClass]="headerWeatherIconBoxClass"
                     [ngStyle]="headerWeatherIconStyle"
@@ -599,25 +754,25 @@ export interface RoleSectionItem {
             <!-- Campus & Welcome Details in Header Bar (Positioned to the right of the badge) -->
             <div class="min-w-0 flex-1 flex flex-col justify-center">
               <!-- Line 1: User Greeting, Date, Live Clock & Compact Weather Pill -->
-              <div class="flex items-center gap-1.5 min-w-0">
-                <h2 class="text-xs sm:text-base md:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-snug break-words">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                <h2 [title]="timeGreeting + ', ' + (auth.currentUser()?.firstName || 'User')" class="min-w-0 max-w-full truncate text-xs sm:text-base md:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-snug">
                   {{ timeGreeting }}, {{ auth.currentUser()?.firstName || 'User' }}
                 </h2>
 
-                <span class="w-1 h-1 rounded-full bg-slate-300 hidden md:inline-block shrink-0"></span>
-                <span class="text-[11px] font-semibold text-slate-500 hidden md:inline whitespace-nowrap">{{ formattedToday }}</span>
+                <span class="w-1 h-1 rounded-full bg-slate-300 hidden xl:inline-block shrink-0"></span>
+                <span class="text-[11px] font-semibold text-slate-500 hidden xl:inline whitespace-nowrap">{{ formattedToday }}</span>
 
-                <span class="w-1 h-1 rounded-full bg-slate-300 hidden md:inline-block shrink-0"></span>
+                <span class="w-1 h-1 rounded-full bg-slate-300 hidden xl:inline-block shrink-0"></span>
                 <!-- Real-time 12-Hour Clock (Hour & Min only) -->
-                <div class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 shrink-0 whitespace-nowrap">
+                <div class="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 shrink-0 whitespace-nowrap">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                   <span>{{ formattedClockTime }}</span>
                 </div>
 
                 <!-- Compact Automatic Live Weather Pill in Header (shown on sm and up) -->
                 <ng-container *ngIf="headerWeather">
-                  <span class="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 hidden sm:inline-block shrink-0"></span>
-                  <div class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold border shrink-0 transition-all duration-700"
+                  <span class="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 hidden xl:inline-block shrink-0"></span>
+                  <div class="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold border shrink-0 transition-all duration-700"
                        [ngClass]="headerWeatherPillClass"
                        [title]="headerWeatherTooltip">
                     <span>{{ headerWeather.temperature }}°C</span>
@@ -627,7 +782,7 @@ export interface RoleSectionItem {
               </div>
 
               <!-- Line 2: Academic Session Dropdown & Tagline (Desktop) -->
-              <div class="hidden lg:flex items-center gap-1.5 mt-0.5 min-w-0">
+              <div class="hidden lg:flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 min-w-0">
                 <!-- Interactive Session Switcher Dropdown -->
                 <div *ngIf="canManageSessions" class="relative inline-block shrink-0">
                   <button type="button" (click)="toggleSessionDropdown($event)"
@@ -703,15 +858,15 @@ export interface RoleSectionItem {
                 </div>
 
                 <span *ngIf="canManageSessions" class="w-1 h-1 rounded-full bg-slate-300 shrink-0"></span>
-                <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
-                  <span class="font-semibold text-slate-700">{{ auth.currentUser()?.school?.name || 'SchoolSense Campus' }}</span>
+                <p class="min-w-0 flex-1 basis-32 text-[11px] font-medium text-slate-500" [title]="auth.currentUser()?.school?.name || 'SchoolSense Campus'">
+                  <span class="school-name font-semibold text-slate-700">{{ auth.currentUser()?.school?.name || 'SchoolSense Campus' }}</span>
                 </p>
               </div>
 
               <!-- Line 2: Tagline on Mobile View directly under User Greeting -->
               <div class="flex lg:hidden items-center gap-1 mt-0.5 min-w-0">
-                <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400 leading-snug break-words">
-                  <span class="font-semibold text-slate-700 dark:text-slate-300 leading-snug break-words">{{ auth.currentUser()?.school?.name || 'SchoolSense' }}</span>
+                <p class="min-w-0 text-[10px] font-medium text-slate-500 dark:text-slate-400 leading-snug" [title]="auth.currentUser()?.school?.name || 'SchoolSense'">
+                  <span class="school-name font-semibold text-slate-700 dark:text-slate-300 leading-snug">{{ auth.currentUser()?.school?.name || 'SchoolSense' }}</span>
                 </p>
               </div>
             </div>
@@ -928,7 +1083,7 @@ export interface RoleSectionItem {
                 </div>
 
                 <!-- User Name & Role -->
-                <div class="flex flex-col text-left">
+                <div class="hidden xl:flex flex-col text-left">
                   <span class="text-xs font-bold text-slate-900 leading-tight truncate max-w-[140px] xl:max-w-[180px]">
                     {{ userFullName }}
                   </span>
@@ -1563,7 +1718,10 @@ export interface RoleSectionItem {
               <span>Loading comprehensive institutional profile...</span>
             </div>
 
-            <div *ngIf="!loadingSchoolProfile" class="space-y-4">
+            <div *ngIf="schoolProfileLoadFailed" role="alert" class="rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-800">
+              School profile could not be loaded. Close this window and try again.
+            </div>
+            <div *ngIf="!loadingSchoolProfile && !schoolProfileLoadFailed" class="space-y-4">
               <!-- Institutional Identity Card Banner -->
               <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
@@ -2022,7 +2180,7 @@ export interface RoleSectionItem {
                       class="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-2xl border border-slate-200 transition-colors cursor-pointer shadow-2xs">
                 Cancel
               </button>
-              <button *ngIf="canManageSessions" type="button" (click)="saveSchoolProfile()" [disabled]="savingSchoolProfile"
+              <button *ngIf="canManageSessions" type="button" (click)="saveSchoolProfile()" [disabled]="savingSchoolProfile || loadingSchoolProfile || schoolProfileLoadFailed"
                       class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-2xl shadow-md transition-all cursor-pointer flex items-center gap-2 active:scale-95 disabled:opacity-50">
                 <svg *ngIf="savingSchoolProfile" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -2287,10 +2445,18 @@ export interface RoleSectionItem {
            class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[60] animate-fadeIn"></div>
 
       <!-- Floating Bottom-Right AI System Navigation Guide (Strictly Internal & Role-Guarded) -->
-      <app-ai-system-guide *ngIf="!isSuperAdminOnly()"></app-ai-system-guide>
+      <app-ai-system-guide *ngIf="!isSuperAdminOnly() && !isSenseRoute()"></app-ai-system-guide>
     </div>
   `,
   styles: [`
+    .school-name {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+
     /* Clean, Modern Active Nav Styles */
     .active-nav-item {
       background: #f1f5f9 !important;
@@ -2339,8 +2505,30 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   modalService = inject(ModalService);
   imageUploadService = inject(ImageUploadService);
   
+  private destroyRef = inject(DestroyRef);
   isMobileSidebarOpen = false;
-  isDesktopSidebarCollapsed = false;
+  isDesktopViewport = typeof window !== 'undefined' && window.innerWidth >= 1024;
+
+  get isSidebarRail(): boolean {
+    return this.isDesktopViewport && this.isDesktopSidebarCollapsed;
+  }
+
+  @HostListener('window:resize')
+  onViewportResize(): void {
+    this.isDesktopViewport = window.innerWidth >= 1024;
+    if (this.isDesktopViewport) this.isMobileSidebarOpen = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  closeNavigationOverlays(): void {
+    this.isMobileSidebarOpen = false;
+    this.isSessionDropdownOpen = false;
+    this.isNotificationDropdownOpen = false;
+    this.isSettingsDropdownOpen = false;
+    this.isMobileUserMenuOpen = false;
+  }
+
+  isDesktopSidebarCollapsed = typeof window !== 'undefined' && localStorage.getItem('schoolsense_sidebar_collapsed') === 'true';
   menuSearchQuery = '';
 
   isSessionDropdownOpen = false;
@@ -2367,6 +2555,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   // School Profile & Role Management Modal State
   showSchoolProfileModal = false;
   loadingSchoolProfile = false;
+  schoolProfileLoadFailed = false;
   savingSchoolProfile = false;
   uploadingSchoolLogo = false;
   uploadingPrincipalPhoto = false;
@@ -2662,6 +2851,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   }
 
   isSuperAdminOnly = computed(() => this.auth.isSuperAdmin() && !this.auth.isSupportSession());
+  isSenseRoute = computed(() => this.router.url.includes('/sense'));
 
   allNavGroups: NavGroup[] = [
     {
@@ -2681,6 +2871,15 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       service: 'DASHBOARD',
       route: '/dashboard',
       roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'GUARDIAN', 'PARENT', 'STUDENT', 'FEE_MANAGER'],
+    },
+    // Sense AI Copilot
+    {
+      id: 'sense',
+      label: 'Sense AI Copilot',
+      service: 'DASHBOARD',
+      route: '/sense',
+      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'GUARDIAN', 'PARENT', 'STUDENT', 'FEE_MANAGER'],
+      badge: 'AI',
     },
     // 2. Attendance
     {
@@ -3581,8 +3780,10 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       } else {
         this.lastLoadedSupportSchoolId = '';
       }
-      this.filterMenu();
-      this.expandActiveGroup();
+      untracked(() => {
+        this.filterMenu();
+        this.expandActiveGroup();
+      });
     });
   }
 
@@ -3613,8 +3814,11 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
 
     // Auto expand active parent group on route change
     this.router.events
-      .pipe(filter((event) => event instanceof NavigationEnd))
+      .pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
+        this.isMobileSidebarOpen = false;
+        this.isSessionDropdownOpen = false;
+        this.isNotificationDropdownOpen = false;
         this.expandActiveGroup();
       });
     this.expandActiveGroup();
@@ -3636,8 +3840,10 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       this.api.get<AcademicSession[]>('academics/sessions').subscribe({
         next: (res) => {
           this.availableSessions = res || [];
-          if (!this.auth.activeAcademicSession() && this.availableSessions.length > 0) {
-            const current = this.availableSessions.find((s) => s.is_current) || this.availableSessions[0];
+          const saved = this.auth.activeAcademicSession();
+          const selected = this.availableSessions.find((s) => s.id === saved?.id);
+          const current = selected || this.availableSessions.find((s) => s.is_current) || this.availableSessions[0] || null;
+          if (saved?.id !== current?.id || saved?.name !== current?.name) {
             this.auth.setActiveSession(current);
           }
         },
@@ -3668,10 +3874,12 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
 
   selectSession(ses: AcademicSession, event: Event) {
     event.stopPropagation();
-    this.auth.setActiveSession(ses);
     this.isSessionDropdownOpen = false;
+    if (this.isSessionActive(ses)) return;
+    this.auth.setActiveSession(ses);
     this.toastService.success(`Switched active session to "${ses.name}"`);
 
+    if (this.router.url.split('?')[0] === '/dashboard') return;
     const currentUrl = this.router.url;
     this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
       this.router.navigateByUrl(currentUrl);
@@ -3784,6 +3992,27 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
+  getGroupCategory(index: number): string | null {
+    if (this.menuSearchQuery || this.isSidebarRail) return null;
+    const group = this.visibleNavGroups[index];
+    if (!group) return null;
+
+    const cat = this.resolveCategory(group.id);
+    if (index === 0) return cat;
+    const prevCat = this.resolveCategory(this.visibleNavGroups[index - 1]?.id);
+    return cat !== prevCat ? cat : null;
+  }
+
+  private resolveCategory(id?: string): string {
+    if (!id) return 'General';
+    if (id === 'super-admin') return 'Platform Governance';
+    if (id === 'dashboard' || id === 'sense') return 'Core Workspace';
+    if (['attendance', 'homework', 'timetable', 'academics'].includes(id)) return 'Academics & Learning';
+    if (['fees', 'documents', 'employees', 'transport', 'communication', 'complaints', 'id_card', 'staff_users'].includes(id)) return 'Operations & Logistics';
+    if (['subscription'].includes(id)) return 'Management & Billing';
+    return 'General';
+  }
+
   isDirectActive(group: NavGroup): boolean {
     if (!group.route) return false;
     const urlTree = this.router.parseUrl(this.router.url);
@@ -3827,22 +4056,39 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   }
 
   toggleSidebar() {
-    if (window.innerWidth < 1024) {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       this.isMobileSidebarOpen = !this.isMobileSidebarOpen;
     } else {
       this.isDesktopSidebarCollapsed = !this.isDesktopSidebarCollapsed;
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem('schoolsense_sidebar_collapsed', String(this.isDesktopSidebarCollapsed));
+        } catch (_) {}
+      }
     }
+  }
+
+  onGroupHeaderClick(group: NavGroup) {
+    if (this.isSidebarRail) {
+      this.toggleSidebar();
+      group.expanded = true;
+      const source = this.allNavGroups.find((g) => g.id === group.id);
+      if (source) source.expanded = true;
+      return;
+    }
+    this.toggleGroup(group);
   }
 
   toggleGroup(group: NavGroup) {
     group.expanded = !group.expanded;
+    const source = this.allNavGroups.find((g) => g.id === group.id);
+    if (source) source.expanded = group.expanded;
   }
 
   expandActiveGroup() {
-    const currentUrl = this.router.url;
-    for (const g of this.allNavGroups) {
-      if (g.children?.some((c) => currentUrl.startsWith(c.route))) {
-        g.expanded = true;
+    for (const groups of [this.allNavGroups, this.visibleNavGroups]) {
+      for (const group of groups) {
+        if (group.children?.some((child) => this.isSubActive(child))) group.expanded = true;
       }
     }
   }
@@ -4349,6 +4595,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     this.schoolProfileActiveTab = 'BASIC';
     this.showSchoolProfileModal = true;
     this.loadingSchoolProfile = true;
+    this.schoolProfileLoadFailed = false;
 
     const currentSchool = this.auth.currentUser()?.school;
     this.schoolProfileForm = {
@@ -4453,6 +4700,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.loadingSchoolProfile = false;
+        this.schoolProfileLoadFailed = true;
       }
     });
   }
@@ -4596,6 +4844,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   }
 
   saveSchoolProfile() {
+    if (this.loadingSchoolProfile || this.schoolProfileLoadFailed || this.savingSchoolProfile) return;
     if (!this.schoolProfileForm.name?.trim() || !this.schoolProfileForm.code?.trim()) {
       this.toastService.warning('School name and code are required.');
       return;
@@ -4617,17 +4866,12 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       principal_photo_url: this.schoolProfileForm.principalPhotoUrl,
       vice_principal_photo_url: this.schoolProfileForm.vicePrincipalPhotoUrl,
     }).subscribe({
-      next: () => {
+      next: (result: any) => {
         this.savingSchoolProfile = false;
         this.toastService.success('School profile updated successfully.');
 
         // Immediately sync the reactive auth signal so the top bar and sidebar update live
-        this.auth.updateCurrentSchool({
-          name: this.schoolProfileForm.name,
-          code: this.schoolProfileForm.code,
-          logoUrl: this.schoolProfileForm.logoUrl,
-          logo_url: this.schoolProfileForm.logoUrl,
-        });
+        this.auth.updateCurrentSchool(result.school);
 
         this.closeSchoolProfileModal();
       },

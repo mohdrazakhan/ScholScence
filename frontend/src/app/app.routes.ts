@@ -27,6 +27,7 @@ import { FeesComponent } from './features/fees/fees.component';
 import { StaffUsersComponent } from './features/staff-users/staff-users.component';
 import { DocumentsComponent } from './features/documents/documents.component';
 import { IdCardsComponent } from './features/id-cards/id-cards.component';
+import { SenseCopilotComponent } from './features/sense-copilot/sense-copilot.component';
 import { VerifyDocumentComponent } from './public/verify-document.component';
 import { authGuard, authChildGuard, publicSubdomainGuard } from './core/guards/auth.guard';
 
@@ -86,6 +87,8 @@ export const routes: Routes = [
       { path: 'complaints', component: ComplaintsComponent },
       { path: 'staff-users', component: StaffUsersComponent },
       { path: 'id-cards', component: IdCardsComponent },
+      { path: 'sense', component: SenseCopilotComponent },
+      { path: 'ai-assistant', redirectTo: 'sense', pathMatch: 'full' },
     ],
   },
 
