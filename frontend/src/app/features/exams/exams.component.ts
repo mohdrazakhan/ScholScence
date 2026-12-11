@@ -131,9 +131,12 @@ interface StudentMarkRow {
                 <span class="text-[9px] uppercase font-bold text-slate-400 block">Overall Grade</span>
                 <span class="text-sm font-black text-emerald-600">{{ getParentOverallGrade() }}</span>
               </div>
-              <div class="px-4 py-2.5 bg-emerald-50 rounded-2xl border border-emerald-200 text-center shadow-xs">
-                <span class="text-[9px] uppercase font-bold text-emerald-700 block">Result Status</span>
-                <span class="text-xs font-black text-emerald-800">PASSED</span>
+              <div class="px-4 py-2.5 rounded-2xl border text-center shadow-xs"
+                   [ngClass]="getParentResultStatus() === 'PASSED' ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'">
+                <span class="text-[9px] uppercase font-bold block"
+                      [ngClass]="getParentResultStatus() === 'PASSED' ? 'text-emerald-700' : 'text-rose-700'">Result Status</span>
+                <span class="text-xs font-black"
+                      [ngClass]="getParentResultStatus() === 'PASSED' ? 'text-emerald-800' : 'text-rose-800'">{{ getParentResultStatus() }}</span>
               </div>
             </div>
           </div>
@@ -208,7 +211,7 @@ interface StudentMarkRow {
                 </div>
                 <div>
                   <span class="font-bold text-slate-800 block text-[10px] uppercase">Official Tamper-Proof Marksheet</span>
-                  <span class="text-[9px] text-indigo-600 font-mono">Ref: DHA/2026-27/MRK-{{ parentReport.student?.admissionNumber || '001' }}</span>
+                  <span class="text-[9px] text-indigo-600 font-mono">Ref: {{ schoolCodePrefix }}/{{ activeSessionLabel }}/MRK-{{ parentReport.student?.admissionNumber || '001' }}</span>
                 </div>
               </div>
 
@@ -612,7 +615,7 @@ interface StudentMarkRow {
                     Scan with any smartphone camera to verify authentic grades on SchoolSense Registry.
                   </p>
                   <span class="text-[9px] font-mono text-indigo-700 block font-semibold mt-0.5">
-                    Serial: DHA/2026-27/MRK-{{ studentReport.student.admissionNumber || '001' }}
+                    Serial: {{ schoolCodePrefix }}/{{ activeSessionLabel }}/MRK-{{ studentReport.student.admissionNumber || '001' }}
                   </span>
                 </div>
               </div>
@@ -715,7 +718,7 @@ export class ExamsComponent implements OnInit {
       next: (res) => {
         this.parentReport = res;
         this.loadingParentReport = false;
-        const verifyUrl = `${window.location.origin}/verify/DHA-MRK-${res?.student?.admissionNumber || this.selectedChildId}`;
+        const verifyUrl = `${window.location.origin}/verify/${this.schoolCodePrefix}-MRK-${res?.student?.admissionNumber || this.selectedChildId}`;
         this.documentService.generateQRCodeDataUrl(verifyUrl).then((qr) => (this.reportCardQrUrl = qr));
       },
       error: () => {
@@ -723,6 +726,24 @@ export class ExamsComponent implements OnInit {
         this.toast.error('Could not load report card for the selected student');
       },
     });
+  }
+
+  get schoolCodePrefix(): string {
+    return (this.auth.currentUser()?.school?.code || 'SCH').toUpperCase();
+  }
+
+  get activeSessionLabel(): string {
+    return this.auth.activeAcademicSession()?.name || '2026-27';
+  }
+
+  getParentResultStatus(): string {
+    const subjects: any[] = this.parentReport?.subjectResults || [];
+    if (subjects.length === 0) return 'PENDING';
+    const hasFailed = subjects.some(
+      (s) => s.isAbsent || Number(s.marksObtained || 0) < Number(s.passingMarks || 33)
+    );
+    const overallPct = Number(this.parentReport?.summary?.overallPercentage || 0);
+    return !hasFailed && overallPct >= 33 ? 'PASSED' : 'NEEDS IMPROVEMENT';
   }
 
   getParentOverallGrade(): string {
@@ -978,7 +999,7 @@ export class ExamsComponent implements OnInit {
         this.studentReport = res;
         this.showReportModal = true;
         this.reportCardQrUrl = '';
-        const verifyUrl = `${window.location.origin}/verify/DHA-MRK-${res?.student?.admissionNumber || studentId}`;
+        const verifyUrl = `${window.location.origin}/verify/${this.schoolCodePrefix}-MRK-${res?.student?.admissionNumber || studentId}`;
         this.documentService.generateQRCodeDataUrl(verifyUrl).then((qr) => (this.reportCardQrUrl = qr));
       },
       error: () => this.toast.error('Could not load student report card'),

@@ -174,9 +174,11 @@ export class AboutComponent {
 
   constructor() {
     this.seo.setPage({
-      title: 'About SchoolSense: Simple School Software, Built for Indian Schools',
+      title: 'About SchoolSense: Reliable, Encrypted School ERP Built Exclusively for India',
       description:
-        'SchoolSense is an India-first school management system with a mission: every school deserves simple, complete and honestly-priced software: with parents connected live to their child\'s school life.',
+        'SchoolSense is built exclusively for Indian schools by a dedicated, reliable engineering and support team — delivering international-level encrypted security, fast performance, and accurate operations for schools of every size.',
+      keywords:
+        'about SchoolSense, Indian school ERP company, reliable school software team India, secure encrypted school management system, school software for Indian schools',
       path: '/about',
       jsonLd: [
         {

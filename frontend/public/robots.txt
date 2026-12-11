@@ -1,6 +1,13 @@
 # SchoolSense — robots.txt
 User-agent: *
 Allow: /
+Allow: /features
+Allow: /pricing
+Allow: /about
+Allow: /contact
+Allow: /blog
+Allow: /legal
+Allow: /llms.txt
 Disallow: /dashboard
 Disallow: /super-admin
 Disallow: /subscription
@@ -13,6 +20,31 @@ Disallow: /homework
 Disallow: /exams
 Disallow: /communication
 Disallow: /complaints
+Disallow: /fees
+Disallow: /transport
+Disallow: /documents
+Disallow: /id-cards
+Disallow: /staff-users
+Disallow: /sense
 Disallow: /login
+
+# Explicitly welcome AI search & assistant crawlers on public pages
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
 
 Sitemap: https://www.schoolsense.in/sitemap.xml

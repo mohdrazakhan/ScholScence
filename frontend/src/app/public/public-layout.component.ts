@@ -176,7 +176,7 @@ import { AuthService } from '../core/services/auth.service';
                 <li><a routerLink="/contact" class="transition-colors hover:text-white">Contact Us</a></li>
                 <li><a routerLink="/legal/privacy" class="transition-colors hover:text-white">Privacy Policy</a></li>
                 <li><a routerLink="/legal/terms" class="transition-colors hover:text-white">Terms &amp; Conditions</a></li>
-                <li><a routerLink="/legal/privacy" class="transition-colors hover:text-white">Privacy Policy</a></li>
+                <li><a routerLink="/legal/data-processing" class="transition-colors hover:text-white">Data Processing</a></li>
                 <li><a routerLink="/legal/acceptable-use" class="transition-colors hover:text-white">Acceptable Use</a></li>
                 <li class="pt-2 border-t border-slate-800">
                   <span class="block text-xs uppercase tracking-wider text-slate-500 font-semibold mb-1">Email Us</span>
@@ -242,7 +242,6 @@ export class PublicLayoutComponent {
     { path: '/contact', label: 'Contact' },
   ];
 
-  menuOpen = signal(false);
   scrolled = signal(false);
   showBackToTop = signal(false);
 
@@ -255,13 +254,5 @@ export class PublicLayoutComponent {
 
   scrollToTop(): void {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  toggleMenu(): void {
-    this.menuOpen.update((v) => !v);
-  }
-
-  closeMenu(): void {
-    this.menuOpen.set(false);
   }
 }

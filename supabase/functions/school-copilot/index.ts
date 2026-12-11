@@ -74,6 +74,26 @@ serve(async (req: Request) => {
     const { prompt, history = [], schoolContext } = body;
     const sessionToken = req.headers.get("x-schoolsense-token") || body.token;
 
+    if (!sessionToken) {
+      return new Response(
+        JSON.stringify({ error: "Authentication required (missing x-schoolsense-token)." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (supabaseUrl && supabaseServiceKey) {
+      const sb = createClient(supabaseUrl, supabaseServiceKey, {
+        global: { headers: { "x-schoolsense-token": sessionToken } }
+      });
+      const { data: whoamiData, error: whoamiErr } = await sb.rpc("whoami");
+      if (whoamiErr || !whoamiData?.valid) {
+        return new Response(
+          JSON.stringify({ error: "Invalid or expired session token." }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
+
     if (!prompt) {
       return new Response(
         JSON.stringify({ error: "Missing 'prompt' in request body." }),
@@ -123,7 +143,7 @@ BEHAVIOR RULES:
       parts: [{ text: prompt }]
     });
 
-    const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash";
+    const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`;
 
     const geminiRes = await fetch(geminiUrl, {
@@ -187,6 +207,15 @@ BEHAVIOR RULES:
           },
           previewText: `I have prepared the enrollment details for **${studentFullName}** in **${args.className}${args.sectionName ? ' - ' + args.sectionName : ''}**.\n\nReview the details below and click **Confirm & Enroll** to add this student to the official roster:`
         };
+      } else if (fn.name === "search_student") {
+        const query = (fn.args?.query || "").trim();
+        if (supabaseUrl && supabaseServiceKey && query) {
+          const sb = createClient(supabaseUrl, supabaseServiceKey, {
+            global: { headers: { "x-schoolsense-token": sessionToken } }
+          });
+          const { data: rpcRes } = await sb.rpc("ai_search_students", { p_query: query });
+          responsePayload.searchResult = rpcRes || null;
+        }
       }
     }
 

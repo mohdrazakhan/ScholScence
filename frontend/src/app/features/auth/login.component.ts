@@ -1544,28 +1544,5 @@ export class LoginComponent implements OnInit {
       },
     });
   }
-
-  quickSuperAdminLogin() {
-    this.loading = true;
-    this.errorMessage = '';
-    this.auth.login('dev@schoolsense.in', 'password123', 'DIS001').subscribe({
-      next: () => {
-        this.loading = false;
-        this.router.navigate(['/super-admin']);
-      },
-      error: () => {
-        this.auth.login('dev@schoolsense.in', 'password123').subscribe({
-          next: () => {
-            this.loading = false;
-            this.router.navigate(['/super-admin']);
-          },
-          error: (err) => {
-            this.loading = false;
-            this.errorMessage = err.error?.message || 'Failed to login as Super Admin';
-          },
-        });
-      },
-    });
-  }
 }
 

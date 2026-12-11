@@ -47,8 +47,10 @@ export const authGuard: CanActivateFn = (route, state) => {
 
   // 4. Resolve exact service/sub-service code for hierarchical super-admin governance
   let requiredService: string | null = null;
-  if (primarySegment === 'dashboard' || primarySegment === '') {
+  if (primarySegment === 'dashboard' || primarySegment === '' || primarySegment === 'sense' || primarySegment === 'ai-assistant') {
     requiredService = 'DASHBOARD';
+  } else if (primarySegment === 'my-class') {
+    requiredService = 'ACADEMICS';
   } else if (primarySegment === 'attendance') {
     requiredService = 'ATTENDANCE';
   } else if (primarySegment === 'homework') {
@@ -103,6 +105,9 @@ export const authGuard: CanActivateFn = (route, state) => {
   // 5. Section / Feature module permissions check for tenant users
   const sectionMap: Record<string, string> = {
     dashboard: 'dashboard',
+    sense: 'sense',
+    'ai-assistant': 'sense',
+    'my-class': 'academics',
     subscription: 'subscription',
     fees: 'fees',
     documents: 'documents',
@@ -114,8 +119,15 @@ export const authGuard: CanActivateFn = (route, state) => {
     communication: 'communication',
     complaints: 'communication_complaints',
     academics: 'academics',
-    'staff-users': 'staff_users',
-    'id-cards': 'id_card',
+    'staff-users': tabParam === 'payroll' ? 'employees_payroll' : 'staff_users',
+    'id-cards':
+      typeParam === 'student'
+        ? 'id_card_student'
+        : typeParam === 'teaching'
+          ? 'id_card_teaching'
+          : typeParam === 'non-teaching'
+            ? 'id_card_non_teaching'
+            : 'id_card',
   };
 
   const requiredSection = sectionMap[primarySegment];

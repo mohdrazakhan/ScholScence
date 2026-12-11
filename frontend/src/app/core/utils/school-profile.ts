@@ -25,9 +25,19 @@ export async function persistSchoolProfile(client: any, schoolId: string, profil
     }
     return normalizeSchoolProfile(data.school);
   }
-  if (!['PGRST202', '42883'].includes(error.code)) throw error;
-  const result = await client.from('schools').update(fallback).eq('id', schoolId).select('*').single();
+  if (error.code !== 'PGRST202') throw error;
+
+  // Older deployments may lack columns that ship with the profile RPC.
+  const current = await client.from('schools').select('*').eq('id', schoolId).single();
+  if (current.error) throw current.error;
+  if (current.data?.id !== schoolId || !Object.prototype.hasOwnProperty.call(current.data, 'logo_url')) {
+    throw new Error('The school logo column is unavailable. The school profile database migration is required.');
+  }
+
+  const supported = Object.fromEntries(Object.entries(fallback).filter(([key]) => Object.prototype.hasOwnProperty.call(current.data, key)));
+  const missingProfileFields = Object.keys(fallback).some(key => !Object.prototype.hasOwnProperty.call(current.data, key));
+  const result = await client.from('schools').update(supported).eq('id', schoolId).select('*').single();
   if (result.error) throw result.error;
   if (result.data?.id !== schoolId) throw new Error('The school profile was not saved.');
-  return normalizeSchoolProfile(result.data);
+  return { ...normalizeSchoolProfile(result.data), missingProfileFields };
 }

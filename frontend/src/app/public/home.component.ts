@@ -1151,9 +1151,11 @@ export class HomeComponent {
     });
 
     this.seo.setPage({
-      title: 'Best School Management System in India | Lite (₹3.5), Pro (₹10) & Pro+ (₹15) Plans',
+      title: 'Best School ERP & Management System in India | Fast, Encrypted & Affordable',
       description:
-        'India\'s best modern school management system: Lite plan from ₹3.5/student/month for easy onboarding, Pro plan at ₹10/mo with mobile apps & fee automation, and Pro+ at ₹15/mo. ₹0 setup fee, 30-day pay-after-use trial.',
+        'SchoolSense is India\'s most advanced, fast, accurate, and affordable school ERP system built exclusively for Indian schools of every size (50 to 5,000+ students). International bank-grade encrypted security, attendance, exams, GST fees & mobile apps from ₹3.5/student/mo.',
+      keywords:
+        'best school ERP India, best school management system India, affordable school ERP, cheap school software for small schools, school management software for large schools, fast encrypted school ERP, accurate school attendance fee software, CBSE ICSE State Board ERP, Parent Connect app',
       path: '/',
       jsonLd: [
         {
@@ -1374,7 +1376,7 @@ export class HomeComponent {
     {
       icon: 'M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99',
       name: 'No lock-in, ever',
-      detail: 'Monthly billing only: no yearly blockage, no forced contracts. Leave anytime and take your data with you. We earn your renewal every single month.',
+      detail: 'Flexible monthly billing with no forced contracts — or save 2 months free with optional annual billing. Leave anytime and take your data with you.',
     },
     {
       icon: 'M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437',
@@ -1417,7 +1419,7 @@ export class HomeComponent {
       feature: 'Pricing & Contract Terms',
       category: 'Affordability',
       legacy: 'Yearly lock-in contracts & ₹50k+ setup fees',
-      schoolsense: '₹10/student/month launch offer, monthly billing, no lock-in',
+      schoolsense: 'Plans from ₹3.5 to ₹15/student/mo (2 months free on annual), no lock-in',
     },
     {
       feature: 'Onboarding & Data Setup',

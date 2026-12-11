@@ -243,7 +243,16 @@ export class HomeworkComponent implements OnInit {
           teachingScope.subjectAssignments?.forEach((sa) => teacherSectionIds.add(sa.sectionId));
         }
 
-        if (this.auth.isTeacher() && teacherSectionIds.size > 0) {
+        if (this.auth.isParent()) {
+          const childSectionIds = new Set<string>(
+            (this.auth.currentUser()?.children || [])
+              .map((ch: any) => ch.sectionId || ch.section_id || ch.section?.id)
+              .filter(Boolean)
+          );
+          this.availableSections = childSectionIds.size > 0
+            ? flat.filter((sec) => childSectionIds.has(sec.id))
+            : flat;
+        } else if (this.auth.isTeacher() && teacherSectionIds.size > 0) {
           this.availableSections = flat.filter((sec) => teacherSectionIds.has(sec.id));
         } else {
           this.availableSections = flat;

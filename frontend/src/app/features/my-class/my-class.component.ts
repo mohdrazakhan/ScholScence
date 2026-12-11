@@ -414,9 +414,8 @@ export class MyClassComponent implements OnInit {
         }
       },
       error: () => {
-        // Fallback default
-        this.todayPresentCount = this.students.length;
-        this.attendanceRate = '100';
+        this.todayPresentCount = 0;
+        this.attendanceRate = '—';
       },
     });
   }

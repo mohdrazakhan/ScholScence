@@ -85,7 +85,7 @@ import { environment } from '../../../environments/environment';
         <div class="p-3 border-t border-slate-100 bg-slate-50/70 text-[11px] flex items-center justify-between">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="w-2 h-2 rounded-full" [ngClass]="hasGeminiKey ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'"></span>
-            <span class="font-bold text-slate-700 truncate">Gemini 3.8 Flash</span>
+            <span class="font-bold text-slate-700 truncate">Gemini 2.5 Flash</span>
           </div>
           <button type="button" (click)="toggleSettings()" class="text-indigo-600 font-extrabold hover:underline text-[10px] shrink-0">
             {{ hasGeminiKey ? 'Active' : 'Add Key' }}
@@ -553,10 +553,10 @@ export class SenseCopilotComponent implements OnInit {
 
     this.isTesting = true;
     this.testStatus = 'IDLE';
-    this.testMessage = 'Verifying with Gemini 3.8 Flash...';
+    this.testMessage = 'Verifying with Gemini 2.5 Flash...';
 
     try {
-      const model = (environment as any).geminiModel || 'gemini-3.8-flash';
+      const model = (environment as any).geminiModel || 'gemini-2.5-flash';
       let url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
       let res = await fetch(url, {
         method: 'POST',

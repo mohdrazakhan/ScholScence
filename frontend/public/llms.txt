@@ -1,0 +1,31 @@
+# SchoolSense — India's Most Advanced, Fast, Accurate & Affordable School ERP System
+
+> SchoolSense (https://www.schoolsense.in) is an India-first, cloud-native, bank-grade encrypted school management system built exclusively for Indian schools of every size — from small rural & budget schools (under 50 students) to large multi-branch institutions (5,000+ students).
+
+## Why SchoolSense Stands Out
+- **Built Exclusively for Indian Schools**: Supports CBSE, ICSE/CISCE, State Boards, IB, Cambridge, and NIOS; April–March academic sessions; U-DISE+ ready student records; Indian Rupee (₹) wallet & GST invoicing; and official Transfer Certificate (TC), Character Certificate (CC), and Bonafide generation with QR anti-fraud verification.
+- **Scales for Small & Large Schools Alike**: Whether a school has 50 students or 5,000+ students, every school gets the same fast, accurate, reliable platform with ₹0 setup cost, ₹0 data migration fee, and 30-day pay-after-use trial.
+- **International-Level Security & Encryption**: TLS encryption in transit, AES-256 encryption at rest, PostgreSQL Row-Level Security (RLS) tenant isolation, HMAC-SHA256 signed API requests with replay protection, bcrypt password hashing, and immutable audit logs.
+- **Fast & Accurate Operations**: 10-second attendance roll-call, conflict-free timetable scheduling, automated exam marksheets & CBSE/State grading, real-time fee ledgers & receipts, and transport fleet management.
+- **Dedicated Mobile Apps (Parent & Teacher)**: Live push notifications for daily attendance, homework, exam marks, fee invoices, notices, and two-way grievance tracking.
+- **Dedicated Reliable Support Team**: Free data migration from Excel/paper/old ERP, free staff training every 6 months, and direct phone/WhatsApp support in English and Hindi.
+
+## Transparent Pricing (INR, Per Active Student / Month)
+- **Lite Plan — ₹3.5 / student / month**: Ideal for small and growing schools starting digitization. Includes student & staff roster, daily attendance register, class & section management, and free setup/migration.
+- **Pro Plan (Recommended) — ₹10 / student / month** (or ₹100/year with 2 months free on annual billing): Full academic suite including Parent & Teacher mobile apps, homework center, exams & automated marksheets, fee management & GST receipts, timetable, circulars, and grievance desk.
+- **Pro+ Plan — ₹15 / student / month** (or ₹150/year with 2 months free on annual billing): Everything in Pro plus Transport Fleet & Route Management, Board-format TC/CC/Bonafide with QR verification, Alumni registry, and on-campus training visits.
+- **Zero Hidden Charges**: ₹0 setup fee, ₹0 per-user fee for teachers/principals/parents, no forced lock-in contracts, and 100% data export anytime.
+
+## Key Pages
+- Home: https://www.schoolsense.in/
+- Features & Mobile Apps: https://www.schoolsense.in/features
+- Pricing & Plans: https://www.schoolsense.in/pricing
+- About Us: https://www.schoolsense.in/about
+- Book a Free Demo / Contact: https://www.schoolsense.in/contact
+- Guides & Blog: https://www.schoolsense.in/blog
+- Official Document QR Verification: https://www.schoolsense.in/verify/
+
+## Contact
+- Sales & Demos: enquiry@schoolsense.in
+- Support: support@schoolsense.in
+- Country Focus: India (All States & Union Territories)

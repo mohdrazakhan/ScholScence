@@ -42,14 +42,14 @@ import { Notice, SchoolEventItem } from '../../core/models';
             </svg>
             <span>Print Bulletin</span>
           </button>
-          <button (click)="showEventModal = true"
+          <button *ngIf="!auth.isParent()" (click)="showEventModal = true"
                   class="px-4 py-2.5 bg-[#f8fafc] hover:bg-white border border-slate-300 text-slate-800 text-xs font-bold rounded-2xl shadow-[3px_3px_8px_#d9e2ec,-3px_-3px_8px_#ffffff] transition-all flex items-center gap-1.5 cursor-pointer">
             <svg class="w-3.5 h-3.5 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
             </svg>
             <span>Add Event</span>
           </button>
-          <button (click)="showNoticeModal = true"
+          <button *ngIf="!auth.isParent()" (click)="showNoticeModal = true"
                   class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-2xl shadow-[4px_4px_10px_#cbd5e1,-4px_-4px_10px_#ffffff] transition-all flex items-center gap-1.5 cursor-pointer active:scale-[0.99]">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />

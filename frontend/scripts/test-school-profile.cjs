@@ -22,7 +22,14 @@ const { normalizeSchoolProfile, persistSchoolProfile } = loaded.exports;
   let updates = 0;
   const mock = (rpcResult, fallbackResult) => ({
     rpc: async () => rpcResult,
-    from: () => { updates++; return { update: () => ({ eq: () => ({ select: () => ({ single: async () => fallbackResult }) }) }) }; },
+    from: () => ({
+      select: () => ({ eq: () => ({ single: async () => ({ data: { id: 'school-a', logo_url: 'old.png' } }) }) }),
+      update: (payload) => {
+        updates++;
+        assert.equal(Object.prototype.hasOwnProperty.call(payload, 'metadata'), false);
+        return { eq: () => ({ select: () => ({ single: async () => fallbackResult }) }) };
+      },
+    }),
   });
   const saved = { id: 'school-a', name: 'Saved school', logo_url: 'saved.png' };
   const result = await persistSchoolProfile(mock({ data: { success: true, school: saved } }), 'school-a', {}, {});
@@ -32,8 +39,9 @@ const { normalizeSchoolProfile, persistSchoolProfile } = loaded.exports;
   assert.equal(updates, 0, 'Authorization failure must not trigger fallback');
   await assert.rejects(persistSchoolProfile(mock({ data: { success: false } }), 'school-a', {}, {}));
   await assert.rejects(persistSchoolProfile(mock({ data: { success: true, school: { id: 'school-b' } } }), 'school-a', {}, {}));
-  const fallback = await persistSchoolProfile(mock({ error: { code: 'PGRST202' } }, { data: saved }), 'school-a', {}, {});
+  const fallback = await persistSchoolProfile(mock({ error: { code: 'PGRST202' } }, { data: saved }), 'school-a', {}, { logo_url: 'saved.png', metadata: {} });
   assert.equal(fallback.logo_url, 'saved.png');
+  assert.equal(fallback.missingProfileFields, true);
   await assert.rejects(persistSchoolProfile(mock({ error: { code: 'PGRST202' } }, { error: { message: 'Update failed' } }), 'school-a', {}, {}));
   await assert.rejects(persistSchoolProfile(mock({ error: { code: '42883' } }, { data: null }), 'school-a', {}, {}));
   await assert.rejects(persistSchoolProfile({ rpc: async () => { throw new Error('Offline'); } }, 'school-a', {}, {}));

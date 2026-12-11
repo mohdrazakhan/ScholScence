@@ -21,13 +21,13 @@ interface OfficialDocument {
       <div class="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
         <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-100/80 px-3 py-1 text-xs font-bold uppercase tracking-wider text-blue-700">
           <span class="h-2 w-2 rounded-full bg-blue-600 animate-pulse"></span>
-          All 10 Core Modules Included Free
+          All Core Modules Included
         </span>
         <h1 class="mt-3 text-2xl font-black tracking-tight text-slate-900 sm:text-5xl">
           Visual, simple &amp; connected tools for modern schools
         </h1>
         <p class="mt-2 text-xs leading-relaxed text-slate-600 sm:mt-4 sm:text-base max-w-2xl mx-auto">
-          No confusing modules or hidden add-ons. Get 10 connected core tools — including School ID Card Studio, official board certificates, plus dedicated Parent and Teacher mobile apps, all in one flat plan.
+          No confusing add-ons or hidden fees. Get connected core tools — including School ID Card Studio, official board certificates, plus dedicated Parent and Teacher mobile apps — in simple per-student plans.
         </p>
 
         <!-- Quick Category Filter Navigator -->
@@ -95,7 +95,7 @@ interface OfficialDocument {
             </div>
 
             <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
-              <span>Included in flat ₹10 plan</span>
+              <span>Included in Pro &amp; Pro+ plans</span>
               <span class="font-bold text-blue-600">Zero extra user fees</span>
             </div>
           </div>
@@ -132,7 +132,7 @@ interface OfficialDocument {
             </div>
 
             <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
-              <span>Included in flat ₹10 plan</span>
+              <span>Included in Pro &amp; Pro+ plans</span>
               <span class="font-bold text-blue-600">Zero extra user fees</span>
             </div>
           </div>
@@ -781,7 +781,7 @@ interface OfficialDocument {
         <div class="rounded-3xl bg-gradient-to-r from-blue-600 to-indigo-700 px-4 py-8 sm:px-12 sm:py-14 text-white shadow-xl shadow-blue-600/20">
           <h2 class="text-xl sm:text-4xl font-black tracking-tight">Ready to modernize your school?</h2>
           <p class="mx-auto mt-2 max-w-xl text-xs sm:text-base text-blue-100 leading-relaxed">
-            See all 9 modules and mobile apps working live with your own school's curriculum in a 30-minute free demo.
+            See all core modules and mobile apps working live with your own school's curriculum in a 30-minute free demo.
           </p>
           <div class="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <a routerLink="/contact" [queryParams]="{ type: 'demo' }"
@@ -790,7 +790,7 @@ interface OfficialDocument {
             </a>
             <a routerLink="/pricing"
                class="inline-flex w-full items-center justify-center rounded-xl border border-white/30 bg-white/10 px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-white/20 sm:w-auto">
-              Explore Simple ₹10 Plan
+              Explore Transparent Plans
             </a>
           </div>
         </div>
@@ -960,9 +960,11 @@ export class FeaturesComponent {
 
   constructor() {
     this.seo.setPage({
-      title: 'School Management Features: ID Card Studio, Attendance, Exams, Fees & Mobile Apps',
+      title: 'Advanced School ERP Features: Encrypted Security, ID Cards, Attendance, Exams & Fees',
       description:
-        'Explore modern school management software features: School ID Card Software with batch class printing & QR authenticity, 1-tap roll-call attendance, conflict-free timetable, automated marksheets, GST fee invoicing, auto TC generation, and dedicated Parent & Teacher mobile apps.',
+        'Explore India\'s fastest, most accurate school ERP features: international-grade encrypted security, 10-second attendance, conflict-free timetable, automated CBSE/State marksheets, GST fee invoicing, QR ID cards, auto TC/CC, and Parent & Teacher mobile apps.',
+      keywords:
+        'school ERP features India, fast school attendance app, automated marksheet generator CBSE, school fee GST billing software, school ID card software QR, transfer certificate TC generator, encrypted cloud school ERP, parent teacher mobile app India',
       path: '/features',
       jsonLd: [
         {

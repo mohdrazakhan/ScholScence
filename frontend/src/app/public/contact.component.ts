@@ -109,9 +109,9 @@ interface LeadForm {
                           class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
                     <option value="">Select a range</option>
                     <option>Under 100</option>
-                    <option>100: 300</option>
-                    <option>300: 700</option>
-                    <option>700: 1,500</option>
+                    <option>100–300</option>
+                    <option>300–700</option>
+                    <option>700–1,500</option>
                     <option>1,500+</option>
                   </select>
                 </div>
@@ -260,11 +260,18 @@ export class ContactComponent implements OnInit {
     this.route.queryParamMap.subscribe((params) => {
       const type = params.get('type') || '';
       const plan = params.get('plan') || '';
+      const billing = params.get('billing') || '';
+      const mod = params.get('module') || '';
       this.isFeatureRequest = type === 'feature';
       if (type === 'demo') {
-        this.interestNote = plan
-          ? `(Re: the ${plan} plan on the pricing page)`
-          : '(Re: booking a demo)';
+        if (plan) {
+          const billingLabel = billing ? ` (${billing} billing)` : '';
+          this.interestNote = `(Re: the ${plan} plan${billingLabel} on the pricing page)`;
+        } else if (mod) {
+          this.interestNote = `(Re: ${mod} module demo)`;
+        } else {
+          this.interestNote = '(Re: booking a demo)';
+        }
       } else if (type === 'feature') {
         this.interestNote = '(Re: requesting an on-demand feature)';
       }
@@ -273,7 +280,9 @@ export class ContactComponent implements OnInit {
     this.seo.setPage({
       title: 'Book a Free Demo: See SchoolSense Live',
       description:
-        'Book a free 30-minute demo of SchoolSense, India\'s simple school management system with live Parent Connect. We call you back within 24 hours. Launch offer: ₹10 per student/month, all features included.',
+        'Book a free 30-minute demo of SchoolSense, India\'s fast, encrypted, and most affordable school ERP for small and large schools alike. Free data migration and training, plans from ₹3.5/student/month.',
+      keywords:
+        'school ERP demo India, free school software demo, SchoolSense contact, school management system free trial India, school data migration free',
       path: '/contact',
       jsonLd: [
         {

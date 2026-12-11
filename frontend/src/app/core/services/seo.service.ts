@@ -18,6 +18,8 @@ export interface PageSeo {
   description: string;
   /** Route path, e.g. '/pricing' */
   path: string;
+  /** Optional page-specific keywords meta tag */
+  keywords?: string;
   ogImage?: string;
   /** Extra JSON-LD structured data objects for this page */
   jsonLd?: object[];
@@ -52,6 +54,9 @@ export class SeoService {
     this.titleService.setTitle(fullTitle);
 
     this.meta.updateTag({ name: 'description', content: seo.description });
+    if (seo.keywords) {
+      this.meta.updateTag({ name: 'keywords', content: seo.keywords });
+    }
     this.meta.updateTag({ name: 'robots', content: 'index, follow' });
 
     this.meta.updateTag({ property: 'og:title', content: fullTitle });

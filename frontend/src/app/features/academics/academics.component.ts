@@ -2401,7 +2401,7 @@ interface StaffMember {
         <!-- Top Tactile Neumorphic Class Selector Cards (Identical to Student Roster) -->
         <div *ngIf="!loadingClasses && classes.length > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3.5">
           <!-- All Classes Card -->
-          <div (click)="selectSubjectClass(null)"
+          <button type="button" [attr.aria-pressed]="!selectedSubjectClass" (click)="selectSubjectClass(null)"
                [ngClass]="selectedSubjectClass === null ? 'neu-pushed' : 'neu-elevated'"
                class="p-3 sm:p-3.5 rounded-2xl cursor-pointer flex flex-col justify-between select-none">
             <div class="flex items-center justify-between gap-1">
@@ -2425,10 +2425,10 @@ interface StaffMember {
               <span>{{ classes.length }} Classes</span>
               <span class="font-mono font-bold">ALL</span>
             </div>
-          </div>
+          </button>
 
           <!-- Individual Class Cards -->
-          <div *ngFor="let c of classes"
+          <button type="button" *ngFor="let c of classes" [attr.aria-pressed]="selectedSubjectClass?.id === c.id"
                (click)="selectSubjectClass(c)"
                [ngClass]="selectedSubjectClass?.id === c.id ? 'neu-pushed' : 'neu-elevated'"
                class="p-3 sm:p-3.5 rounded-2xl cursor-pointer flex flex-col justify-between select-none">
@@ -2450,10 +2450,10 @@ interface StaffMember {
             </div>
             <div class="flex items-center justify-between mt-2.5 pt-2 border-t text-[10px]"
                  [ngClass]="selectedSubjectClass?.id === c.id ? 'border-slate-300/80 dark:border-white/15 text-slate-600 dark:text-slate-300 font-bold' : 'border-slate-100 dark:border-white/5 text-slate-400 dark:text-slate-400 font-medium'">
-              <span>{{ c.sections.length || 0 }} Sec</span>
+              <span>{{ c.sectionCount ?? c.sections?.length ?? 0 }} Sec</span>
               <span class="font-mono font-bold">{{ c.code }}</span>
             </div>
-          </div>
+          </button>
         </div>
 
         <!-- Subjects Workspace Container with Claymorphic Container -->
@@ -2516,17 +2516,17 @@ interface StaffMember {
 
                 <button *ngIf="canManage" (click)="openAddSubjectModal(selectedSubjectClass || undefined)"
                         class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95">
-                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                   </svg>
-                  <span>{{ selectedSubjectClass ? '+ Add to ' + selectedSubjectClass.name : '+ Add Subject' }}</span>
+                  <span>{{ selectedSubjectClass ? 'Add to ' + selectedSubjectClass.name : 'Add Subject' }}</span>
                 </button>
               </div>
             </div>
           </div>
 
           <!-- Loading Spinner -->
-          <div *ngIf="loadingSubjects" class="p-16 flex flex-col items-center justify-center text-center space-y-4 animate-fadeIn">
+          <div *ngIf="loadingSubjectSelection" class="p-16 flex flex-col items-center justify-center text-center space-y-4 animate-fadeIn">
             <div class="relative w-16 h-16 flex items-center justify-center">
               <div class="w-16 h-16 rounded-full border-4 border-slate-100 border-t-indigo-600 border-r-indigo-500 animate-spin"></div>
               <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-50 to-indigo-100 text-indigo-600 flex items-center justify-center absolute shadow-inner">
@@ -2542,7 +2542,11 @@ interface StaffMember {
           </div>
 
           <!-- Subjects Grid Content -->
-          <div *ngIf="!loadingSubjects" class="p-4 sm:p-6">
+          <div *ngIf="!loadingSubjectSelection && selectedSubjectClass && classDetailsFailed[selectedSubjectClass.id]" role="alert" class="p-4 text-sm text-rose-700">
+            Sections for {{ selectedSubjectClass.name }} could not be loaded.
+            <button type="button" class="ml-2 font-semibold underline" (click)="ensureClassDetailsLoaded(selectedSubjectClass.id)">Retry</button>
+          </div>
+          <div *ngIf="!loadingSubjectSelection && !(selectedSubjectClass && classDetailsFailed[selectedSubjectClass.id])" class="p-4 sm:p-6">
             <div *ngIf="filteredSubjects.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               <div *ngFor="let s of filteredSubjects"
                    class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-[4px_4px_12px_#d9e2ec,-4px_-4px_12px_#ffffff] hover:shadow-[6px_6px_16px_#cbd5e1,-6px_-6px_16px_#ffffff] transition-all flex flex-col justify-between">
@@ -2597,7 +2601,7 @@ interface StaffMember {
               <p class="text-xs text-slate-400 mt-1">
                 {{ selectedSubjectClass ? 'Configure the subjects taught in ' + selectedSubjectClass.name + '.' : 'Add subjects to your classes or configure campus curriculum.' }}
               </p>
-              <button (click)="openAddSubjectModal(selectedSubjectClass || undefined)" class="mt-4 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-2xl shadow-sm transition-all cursor-pointer">
+              <button *ngIf="canManage && !subjectSearchQuery" (click)="openAddSubjectModal(selectedSubjectClass || undefined)" class="mt-4 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-2xl shadow-sm transition-all cursor-pointer">
                 {{ selectedSubjectClass ? '+ Add Subject to ' + selectedSubjectClass.name : '+ Add First Subject' }}
               </button>
             </div>
@@ -4929,7 +4933,7 @@ interface StaffMember {
             <ul class="list-disc pl-4 space-y-1 text-[11px] text-rose-800 dark:text-rose-300/90 leading-relaxed font-medium">
               <li>This subject will be unlinked from the academic class curriculum.</li>
               <li>Subject teacher assignments and timetable periods for this subject will be removed.</li>
-              <li>You can re-add or re-configure this subject at any time.</li>
+              <li>This permanently deletes the subject across the school. Related marks, attendance, homework and exam records may also be deleted.</li>
             </ul>
           </div>
 
@@ -6374,6 +6378,13 @@ export class AcademicsComponent implements OnInit {
   loadingStaff = false;
   loadingAlumni = false;
   loadingSubjects = false;
+  classDetailsFailed: Record<string, boolean> = {};
+
+  get loadingSubjectSelection(): boolean {
+    const id = this.selectedSubjectClass?.id;
+    return this.loadingSubjects || !!(id && this.classDetailsLoading[id]);
+  }
+
 
   // 3-Dot Action Menus
   activeClassMenuId: string | null = null;
@@ -7111,6 +7122,8 @@ export class AcademicsComponent implements OnInit {
       this.loadSubjectsMaster();
       if (this.classes.length === 0 || forceRefresh) {
         this.loadClassesAndSubjects(true);
+      } else {
+        this.loadSelectedSubjectClassDetails();
       }
     } else if (tab === 'ALUMNI') {
       this.loadAlumniList();
@@ -8719,6 +8732,7 @@ export class AcademicsComponent implements OnInit {
     this.classDetailsCache.clear();
     this.classDetailsInFlight.clear();
     this.classDetailsLoading = {};
+    this.classDetailsFailed = {};
     if (!silent) this.classesOverviewSummary = null;
     if (!silent) this.loadingClasses = true;
     const activeSession = this.auth.activeAcademicSession();
@@ -8755,10 +8769,11 @@ export class AcademicsComponent implements OnInit {
           this.selectedClass = targetToSelect;
 
           if (!this.selectedSubjectClass) {
-            this.selectedSubjectClass = targetToSelect;
+            if (this.activeTab !== 'SUBJECTS') this.selectedSubjectClass = targetToSelect;
           } else {
             const stillSub = this.classes.find((c) => c.id === this.selectedSubjectClass?.id);
-            if (stillSub) this.selectedSubjectClass = stillSub;
+            this.selectedSubjectClass = stillSub || null;
+            if (this.activeTab === 'SUBJECTS') this.loadSelectedSubjectClassDetails();
           }
 
           if (this.activeTab === 'CLASSES') {
@@ -8823,6 +8838,7 @@ export class AcademicsComponent implements OnInit {
     }
 
     this.classDetailsLoading[classId] = true;
+    this.classDetailsFailed[classId] = false;
     const activeSession = this.auth.activeAcademicSession();
 
     const version = this.classesLoadVersion;
@@ -8847,6 +8863,7 @@ export class AcademicsComponent implements OnInit {
         }
         return details;
       } catch (e) {
+        if (version === this.classesLoadVersion) this.classDetailsFailed[classId] = true;
         console.error(`Failed to load details for class ${classId}:`, e);
         return { sections: [], subjects: [] };
       } finally {
@@ -9167,6 +9184,7 @@ export class AcademicsComponent implements OnInit {
       isAllSections: true,
       selectedSectionIds: (c.sections || []).map((s) => s.id),
     };
+    if (this.subjectTargetClass) void this.ensureClassDetailsLoaded(this.subjectTargetClass.id);
     this.subjectModalError = '';
     this.modalService.open('ADD_SUBJECT');
     this.showAddSubjectModal = true;
@@ -9185,6 +9203,7 @@ export class AcademicsComponent implements OnInit {
       isAllSections: false,
       selectedSectionIds: [sec.id],
     };
+    if (this.subjectTargetClass) void this.ensureClassDetailsLoaded(this.subjectTargetClass.id);
     this.subjectModalError = '';
     this.modalService.open('ADD_SUBJECT');
     this.showAddSubjectModal = true;
@@ -9194,9 +9213,19 @@ export class AcademicsComponent implements OnInit {
     this.selectedSubjectClass = c;
     this.selectedSubjectSectionId = 'ALL';
     this.subjectSearchQuery = '';
-    if (c) {
-      this.ensureClassDetailsLoaded(c.id);
-    }
+    this.loadSelectedSubjectClassDetails();
+  }
+
+  private loadSelectedSubjectClassDetails(): void {
+    const selected = this.selectedSubjectClass;
+    if (!selected) return;
+    void this.ensureClassDetailsLoaded(selected.id).then(({ sections }) => {
+      if (this.selectedSubjectClass === selected &&
+          !this.classDetailsFailed[selected.id] &&
+          !sections.some(section => section.id === this.selectedSubjectSectionId)) {
+        this.selectedSubjectSectionId = 'ALL';
+      }
+    });
   }
 
   get filteredSubjects(): SubjectItem[] {
@@ -9242,6 +9271,7 @@ export class AcademicsComponent implements OnInit {
       isAllSections: true,
       selectedSectionIds: this.subjectTargetClass ? (this.subjectTargetClass.sections || []).map((s) => s.id) : [],
     };
+    if (this.subjectTargetClass) void this.ensureClassDetailsLoaded(this.subjectTargetClass.id);
     this.subjectModalError = '';
     this.modalService.open('ADD_SUBJECT');
     this.showAddSubjectModal = true;
@@ -9259,6 +9289,7 @@ export class AcademicsComponent implements OnInit {
     const found = this.classes.find((c) => c.id === classId) || null;
     this.subjectTargetClass = found;
     if (found) {
+      void this.ensureClassDetailsLoaded(found.id);
       if (this.newSubject.isAllSections) {
         this.newSubject.selectedSectionIds = (found.sections || []).map((s) => s.id);
       } else {
@@ -9440,6 +9471,7 @@ export class AcademicsComponent implements OnInit {
   }
 
   saveSubject() {
+    if (!this.canManage || this.savingSubject || (this.subjectTargetClass && this.classDetailsLoading[this.subjectTargetClass.id])) return;
     if (!this.newSubject.name.trim() || !this.newSubject.code.trim()) {
       this.subjectModalError = 'Please enter both Subject Name and Subject Code.';
       return;
@@ -9486,9 +9518,10 @@ export class AcademicsComponent implements OnInit {
           : '';
         this.toast.success(
           `Subject "${created.name}" (${created.code}) successfully added to ${
-            this.subjectTargetClass ? this.subjectTargetClass.name : 'curriculum'
+            payload.class_name ? payload.class_name : 'curriculum'
           }${secDesc}!`
         );
+        this.loadSubjectsMaster();
         this.loadClassesAndSubjects();
       },
       error: (err) => {
@@ -10846,7 +10879,7 @@ export class AcademicsComponent implements OnInit {
   }
 
   executeDeleteSubject() {
-    if (!this.subjectToDelete) return;
+    if (!this.canManage || !this.subjectToDelete || this.isDeletingSubject) return;
     const { subject, classItem } = this.subjectToDelete;
     this.isDeletingSubject = true;
 

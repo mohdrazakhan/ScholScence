@@ -459,7 +459,7 @@ export const BLOG_POSTS: BlogPost[] = [
           rows: [
             ['Onboarding & Setup Cost', '₹20,000 – ₹50,000 setup & data entry fee', '₹0 (Completely Free)'],
             ['First Month Guarantee', 'Paid upfront before software access', '100% Free: Pay only after completing month 1'],
-            ['Base Price (Per Student)', '₹40 – ₹100/mo (quoted privately in slabs)', '₹10/mo launch offer (regular ₹15/mo) published openly'],
+            ['Base Price (Per Student)', '₹40 – ₹100/mo (quoted privately in slabs)', 'Lite ₹3.5/mo · Pro ₹10/mo · Pro+ ₹15/mo published openly'],
             ['Parent & Teacher Mobile Apps', 'Sold as separate paid add-on modules', 'Both apps included free for all parents & teachers'],
             ['Data Migration', 'Weeks of manual entry or paid migration', '100% Free migration from old ERP, Excel, or paper files'],
             ['Staff Training Commitment', 'One-time initial visit; paid thereafter', 'Free training every 6 months (online or campus visit)'],
@@ -618,7 +618,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: 'Complete Freedom & Data Portability',
         paragraphs: [
-          'We earn your trust every single month. Because SchoolSense operates on a monthly pay-as-you-go model at ₹10 per active student (launch offer) with no annual contract or lock-in, you remain in complete control. If you ever choose to cancel, simply raise a request to receive your full school database in reusable Excel, CSV, and PDF formats.',
+          'We earn your trust every single month. Because SchoolSense operates on transparent pay-as-you-go plans starting at ₹3.5 per active student (Pro at ₹10/mo, Pro+ at ₹15/mo) with no forced lock-in, you remain in complete control. If you ever choose to cancel, simply raise a request to receive your full school database in reusable Excel, CSV, and PDF formats.',
         ],
         note: 'Ready to switch to a fast, modern, and affordable school management system? Contact us today to start your free 30-day onboarding.',
       },

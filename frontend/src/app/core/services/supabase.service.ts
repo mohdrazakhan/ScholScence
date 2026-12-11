@@ -99,6 +99,13 @@ const ALLOWED_PERSISTENT_KEYS = new Set<string>([
   'schoolsense_selected_school_logo',
   'schoolsense_school_profiles',
   'schoolsense_sidebar_collapsed',
+  'schoolsense_theme',
+  'schoolsense_gemini_api_key',
+  'schoolsense_sense_chat_history',
+  'schoolsense_section_subjects',
+  'schoolsense_staff_profiles',
+  'schoolsense_student_guardians_meta',
+  'schoolsense_attendance_audit_meta',
 ]);
 
 function isAllowedPersistentKey(key: string): boolean {
@@ -251,6 +258,7 @@ export class SupabaseService {
         urlStr.includes('/rpc/authenticate_user') ||
         urlStr.includes('/rpc/search_schools') ||
         urlStr.includes('/rpc/create_demo_lead') ||
+        urlStr.includes('/rpc/verify_issued_document') ||
         urlStr.includes('school_public_profiles');
 
       const activeToken = isPreLoginEndpoint ? null : (token || this.readStoredToken());

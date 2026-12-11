@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { DocumentService } from '../core/services/document.service';
+import { SeoService } from '../core/services/seo.service';
 import { DocumentVerificationResult } from '../core/models';
 
 @Component({
@@ -191,7 +192,7 @@ import { DocumentVerificationResult } from '../core/models';
             ⚠️
           </div>
           <div>
-            <h2 class="text-xl font-black text-white tracking-tight">Unverified or Invalid Certificate</h2>
+            <h1 class="text-xl font-black text-white tracking-tight">Unverified or Invalid Certificate</h1>
             <p class="text-xs text-slate-400 mt-2 leading-relaxed">
               {{ result?.error || 'The certificate serial number or QR code provided could not be authenticated against the official institutional database.' }}
             </p>
@@ -231,6 +232,7 @@ import { DocumentVerificationResult } from '../core/models';
 export class VerifyDocumentComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private documentService = inject(DocumentService);
+  private seo = inject(SeoService);
 
   loading = true;
   token = '';
@@ -241,6 +243,11 @@ export class VerifyDocumentComponent implements OnInit {
   });
 
   async ngOnInit() {
+    this.seo.setPage({
+      title: 'Verify Official School Document',
+      description: 'Verify the authenticity of SchoolSense issued Transfer Certificates, Character Certificates, Bonafide Certificates, and Marksheets.',
+      path: '/verify',
+    });
     this.route.paramMap.subscribe(async (params) => {
       this.token = params.get('token') || '';
       if (!this.token) {

@@ -110,7 +110,7 @@ import {
           <div>
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Active Routes</div>
             <div class="text-xl font-black text-indigo-700 mt-0.5">{{ loadingOverview ? '—' : (overview?.totalRoutes || routes.length) }} Routes</div>
-            <div class="text-[10px] text-slate-500">{{ overview?.totalStopsCount || 9 }} Pick-up Stops</div>
+            <div class="text-[10px] text-slate-500">{{ overview?.totalStopsCount ?? 0 }} Pick-up Stops</div>
           </div>
         </div>
 
@@ -124,7 +124,7 @@ import {
           <div>
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Bus Subscriptions</div>
             <div class="text-xl font-black text-emerald-700 mt-0.5">{{ loadingOverview ? '—' : (overview?.subscribedStudentsCount || assignments.length) }} Students</div>
-            <div class="text-[10px] text-slate-500">Fleet Occupancy: {{ overview?.fleetOccupancyRate || 65 }}%</div>
+            <div class="text-[10px] text-slate-500">Fleet Occupancy: {{ overview?.fleetOccupancyRate ?? 0 }}%</div>
           </div>
         </div>
 
@@ -137,7 +137,7 @@ import {
           </div>
           <div>
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Est. Monthly Collection</div>
-            <div class="text-xl font-black text-purple-700 mt-0.5">₹{{ (overview?.estimatedMonthlyTransportRevenue || 38400) | number:'1.0-0' }}</div>
+            <div class="text-xl font-black text-purple-700 mt-0.5">₹{{ (overview?.estimatedMonthlyTransportRevenue ?? 0) | number:'1.0-0' }}</div>
             <div class="text-[10px] text-slate-500">Transport Bus Subscriptions</div>
           </div>
         </div>

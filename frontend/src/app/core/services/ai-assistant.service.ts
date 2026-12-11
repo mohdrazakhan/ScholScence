@@ -518,7 +518,7 @@ CRITICAL ACTION & QUERY RULES:
     }
     contents.push({ role: 'user', parts: [{ text: prompt }] });
 
-    const model = (environment as any).geminiModel || 'gemini-3.8-flash';
+    const model = (environment as any).geminiModel || 'gemini-2.5-flash';
     const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
     try {
@@ -534,8 +534,8 @@ CRITICAL ACTION & QUERY RULES:
       });
 
       if (!res.ok) {
-        if (res.status === 404 && model !== 'gemini-1.5-flash') {
-          return this.retryWithModel('gemini-1.5-flash', apiKey, contents, tools, systemInstruction);
+        if (res.status === 404 && model !== 'gemini-2.0-flash') {
+          return this.retryWithModel('gemini-2.0-flash', apiKey, contents, tools, systemInstruction, q, isAdmin, isFeeManager);
         }
         const errJson = await res.json().catch(() => ({}));
         return {
@@ -545,8 +545,60 @@ CRITICAL ACTION & QUERY RULES:
       }
 
       const resData = await res.json();
-      const candidate = resData.candidates?.[0];
-      const parts = candidate?.content?.parts || [];
+      return await this.handleGeminiResponse(resData, apiUrl, apiKey, contents, systemInstruction, q, isAdmin, isFeeManager);
+    } catch (err: any) {
+      console.error('AI assistant processing error:', err);
+      return {
+        type: 'TEXT',
+        text: `Sense could not complete your request: ${err.message || 'Network error'}`
+      };
+    }
+  }
+
+  private async retryWithModel(
+    fallbackModel: string,
+    apiKey: string,
+    contents: any[],
+    tools: any[],
+    systemInstruction: string,
+    q: string,
+    isAdmin: boolean,
+    isFeeManager: boolean
+  ): Promise<AiResponse> {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${fallbackModel}:generateContent?key=${apiKey}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          contents,
+          tools,
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          generationConfig: { temperature: 0.1, maxOutputTokens: 800 }
+        })
+      });
+      if (!res.ok) {
+        return { type: 'TEXT', text: 'Sense could not connect to Gemini API. Please check your API key.' };
+      }
+      const data = await res.json();
+      return await this.handleGeminiResponse(data, url, apiKey, contents, systemInstruction, q, isAdmin, isFeeManager);
+    } catch {
+      return { type: 'TEXT', text: 'Sense could not process your request. Please try again.' };
+    }
+  }
+
+  private async handleGeminiResponse(
+    resData: any,
+    apiUrl: string,
+    apiKey: string,
+    contents: any[],
+    systemInstruction: string,
+    q: string,
+    isAdmin: boolean,
+    isFeeManager: boolean
+  ): Promise<AiResponse> {
+    const candidate = resData.candidates?.[0];
+    const parts = candidate?.content?.parts || [];
       const fnCall = parts.find((p: any) => p.functionCall)?.functionCall;
       const textPart = parts.find((p: any) => p.text)?.text;
 
@@ -718,38 +770,6 @@ CRITICAL ACTION & QUERY RULES:
         type: 'TEXT',
         text: textPart || "I'm here to help! Tell me what you'd like to do."
       };
-    } catch (err: any) {
-      console.error('AI assistant processing error:', err);
-      return {
-        type: 'TEXT',
-        text: `Sense could not complete your request: ${err.message || 'Network error'}`
-      };
-    }
-  }
-
-  private async retryWithModel(fallbackModel: string, apiKey: string, contents: any[], tools: any[], systemInstruction: string): Promise<AiResponse> {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${fallbackModel}:generateContent?key=${apiKey}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          contents,
-          tools,
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          generationConfig: { temperature: 0.1, maxOutputTokens: 800 }
-        })
-      });
-      if (!res.ok) {
-        return { type: 'TEXT', text: 'Sense could not connect to Gemini API. Please check your API key.' };
-      }
-      const data = await res.json();
-      const parts = data.candidates?.[0]?.content?.parts || [];
-      const textPart = parts.find((p: any) => p.text)?.text;
-      return { type: 'TEXT', text: textPart || 'How can I assist you today?' };
-    } catch {
-      return { type: 'TEXT', text: 'Sense could not process your request. Please try again.' };
-    }
   }
 
   private async synthesizeWithData(apiUrl: string, apiKey: string, previousContents: any[], systemInstruction: string, dataPrompt: string): Promise<string> {

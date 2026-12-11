@@ -8,6 +8,7 @@ import { AuthResponse, User, AcademicSession } from '../models';
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   SUPER_ADMIN: [
     'dashboard',
+    'sense',
     'attendance',
     'homework',
     'timetable',
@@ -43,6 +44,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   SCHOOL_ADMIN: [
     'dashboard',
+    'sense',
     'attendance',
     'homework',
     'timetable',
@@ -78,6 +80,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   PRINCIPAL: [
     'dashboard',
+    'sense',
     'attendance',
     'homework',
     'timetable',
@@ -113,6 +116,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   CLASS_TEACHER: [
     'dashboard',
+    'sense',
     'attendance',
     'homework',
     'timetable',
@@ -138,6 +142,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   TEACHER: [
     'dashboard',
+    'sense',
     'attendance',
     'homework',
     'timetable',
@@ -160,6 +165,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   FEE_MANAGER: [
     'dashboard',
+    'sense',
     'academics',
     'academics_students',
     'academics_alumni',
@@ -172,20 +178,24 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   TRANSPORT_MANAGER: [
     'dashboard',
+    'sense',
     'academics',
     'academics_students',
     'transport',
     'communication',
     'communication_notices',
     'id_card',
+    'id_card_student',
   ],
   GUARDIAN: [
     'dashboard',
+    'sense',
     'attendance',
     'homework',
     'timetable',
     'timetable_student',
     'timetable_academic',
+    'academics',
     'exams',
     'documents',
     'communication',
@@ -195,11 +205,13 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   PARENT: [
     'dashboard',
+    'sense',
     'attendance',
     'homework',
     'timetable',
     'timetable_student',
     'timetable_academic',
+    'academics',
     'exams',
     'documents',
     'communication',
@@ -209,11 +221,13 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   STUDENT: [
     'dashboard',
+    'sense',
     'attendance',
     'homework',
     'timetable',
     'timetable_student',
     'timetable_academic',
+    'academics',
     'exams',
     'documents',
     'communication',
@@ -489,6 +503,7 @@ export class AuthService {
     if (clean === 'notices') return 'communication_notices';
     if (clean === 'teaching_staff' || clean === 'employees_teaching') return 'academics_staff';
     if (clean === 'non_teaching_staff' || clean === 'employees_non_teaching') return 'staff_users';
+    if (clean === 'staff_payroll' || clean === 'employees_payroll') return 'employees_payroll';
     if (clean === 'exams' || clean === 'exam' || clean === 'academics_exams' || clean === 'academics_marksheets') return 'exams';
     return clean;
   }
@@ -564,14 +579,14 @@ export class AuthService {
       EMPLOYEES: 'employees',
       EMPLOYEES_TEACHING: 'academics_staff',
       EMPLOYEES_NON_TEACHING: 'staff_users',
-      EMPLOYEES_PAYROLL: 'staff_users',
+      EMPLOYEES_PAYROLL: 'employees_payroll',
       TRANSPORT: 'transport',
       COMMUNICATION: 'communication',
       COMPLAINTS: 'communication_complaints',
       ID_CARD: 'id_card',
-      ID_CARD_STUDENT: 'id_card',
-      ID_CARD_TEACHING: 'id_card',
-      ID_CARD_NON_TEACHING: 'id_card',
+      ID_CARD_STUDENT: 'id_card_student',
+      ID_CARD_TEACHING: 'id_card_teaching',
+      ID_CARD_NON_TEACHING: 'id_card_non_teaching',
       SUBSCRIPTION: 'subscription',
     };
 
@@ -1752,6 +1767,7 @@ export class AuthService {
   }
 
   private getStoredSession(): AcademicSession | null {
+    if (typeof localStorage === 'undefined') return null;
     const raw = localStorage.getItem(this.SESSION_KEY);
     if (!raw) return null;
     try {
@@ -1762,6 +1778,7 @@ export class AuthService {
   }
 
   private getStoredUser(): User | null {
+    if (typeof localStorage === 'undefined') return null;
     const raw = localStorage.getItem(this.USER_KEY);
     if (!raw) return null;
     try {

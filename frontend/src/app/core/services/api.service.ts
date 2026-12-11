@@ -167,11 +167,9 @@ export class ApiService {
     // 9. Transport
     if (ep.startsWith('transport')) return 'TRANSPORT';
 
-    // 10. Communication
+    // 10. Communication / Complaints
+    if (ep.startsWith('communication/complaints') || ep.startsWith('complaints')) return 'COMPLAINTS';
     if (ep.startsWith('communication')) return 'COMMUNICATION';
-
-    // 11. Complaints
-    if (ep.startsWith('complaints')) return 'COMPLAINTS';
 
     // 12. ID Cards
     if (ep.startsWith('id-cards')) {
@@ -3221,7 +3219,7 @@ export class ApiService {
     let examMarks: any[] = [];
     try {
       const { data: marks } = await this.supabase
-        .from('exam_marks')
+        .from('student_marks')
         .select('*, exam:exams(*), subject:subjects(*)')
         .eq('student_id', actualStudentId)
         .order('created_at', { ascending: false });
@@ -5745,14 +5743,11 @@ export class ApiService {
   }
 
   private async deleteSubject(id: string) {
-    try {
-      await this.supabase.from('class_subjects').delete().eq('subject_id', id);
-    } catch {}
-    try {
-      await this.supabase.from('subject_teachers').delete().eq('subject_id', id);
-    } catch {}
+    const schoolId = this.getSchoolId();
+    if (!schoolId) throw new Error('School context required');
 
-    const { error } = await this.supabase.from('subjects').delete().eq('id', id);
+    const { error } = await this.supabase.from('subjects').delete()
+      .eq('id', id).eq('school_id', schoolId).select('id').single();
     if (error) throw error;
 
     try {
@@ -7551,7 +7546,7 @@ export class ApiService {
     } catch (e) {}
 
     try {
-      await this.supabase.from('exam_marks').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      await this.supabase.from('student_marks').delete().neq('id', '00000000-0000-0000-0000-000000000000');
     } catch (e) {}
 
     try {
@@ -8873,7 +8868,6 @@ export class ApiService {
       state: profileData.state?.trim() || null,
       country: profileData.country?.trim() || 'India',
       postal_code: profileData.postal_code?.trim() || profileData.postalCode?.trim() || null,
-      status: profileData.status || 'ACTIVE',
     };
 
     if (profileData.address_line2 && typeof profileData.address_line2 === 'string' && !profileData.address_line2.startsWith('{')) {
@@ -8930,40 +8924,7 @@ export class ApiService {
   // =========================================================================
   public async getRolePermissions(schoolId?: string): Promise<Record<string, string[]>> {
     const sId = schoolId || this.getSchoolId();
-    const defaultPerms: Record<string, string[]> = {
-      SUPER_ADMIN: [
-        'dashboard', 'academics', 'academics_classes', 'academics_students', 'academics_alumni', 'academics_staff', 'academics_subjects',
-        'timetable', 'timetable_student', 'timetable_faculty', 'attendance', 'homework', 'exams', 'communication', 'communication_notices', 'communication_complaints', 'subscription'
-      ],
-      SCHOOL_ADMIN: [
-        'dashboard', 'academics', 'academics_classes', 'academics_students', 'academics_alumni', 'academics_staff', 'academics_subjects',
-        'timetable', 'timetable_student', 'timetable_faculty', 'attendance', 'homework', 'exams', 'communication', 'communication_notices', 'communication_complaints', 'subscription'
-      ],
-      PRINCIPAL: [
-        'dashboard', 'academics', 'academics_classes', 'academics_students', 'academics_alumni', 'academics_staff', 'academics_subjects',
-        'timetable', 'timetable_student', 'timetable_faculty', 'attendance', 'homework', 'exams', 'communication', 'communication_notices', 'communication_complaints', 'subscription'
-      ],
-      CLASS_TEACHER: [
-        'dashboard', 'academics', 'academics_classes', 'academics_students', 'academics_alumni', 'academics_subjects',
-        'timetable', 'timetable_student', 'timetable_faculty', 'attendance', 'homework', 'exams', 'communication', 'communication_notices', 'communication_complaints'
-      ],
-      TEACHER: [
-        'dashboard', 'academics', 'academics_subjects',
-        'timetable', 'timetable_student', 'timetable_faculty', 'attendance', 'homework', 'exams', 'communication', 'communication_notices', 'communication_complaints'
-      ],
-      FEE_MANAGER: [
-        'dashboard', 'academics', 'academics_students', 'academics_alumni', 'communication', 'communication_notices', 'subscription'
-      ],
-      GUARDIAN: [
-        'dashboard', 'timetable', 'timetable_student', 'attendance', 'homework', 'exams', 'communication', 'communication_notices', 'communication_complaints'
-      ],
-      PARENT: [
-        'dashboard', 'timetable', 'timetable_student', 'attendance', 'homework', 'exams', 'communication', 'communication_notices', 'communication_complaints'
-      ],
-      STUDENT: [
-        'dashboard', 'timetable', 'timetable_student', 'attendance', 'homework', 'exams', 'communication', 'communication_notices'
-      ],
-    };
+    const defaultPerms: Record<string, string[]> = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
 
     try {
       const key = `schoolsense_role_perms_${sId}`;

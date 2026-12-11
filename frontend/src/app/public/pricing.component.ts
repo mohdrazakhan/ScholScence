@@ -591,9 +591,11 @@ export class PricingComponent {
 
   constructor() {
     this.seo.setPage({
-      title: 'SchoolSense Pricing: Lite (₹3.5), Pro (₹10) & Pro+ (₹15) Plans | All Features Included',
+      title: 'Affordable School ERP Pricing in India: Lite (₹3.5), Pro (₹10) & Pro+ (₹15)',
       description:
-        'Affordable, transparent school management software in India. Lite plan at ₹3.5/student/month for easy onboarding, Pro plan at ₹10/mo with mobile apps & fees, and Pro+ at ₹15/mo for transport & campus visits. ₹0 setup fee, 30-day pay-after-use trial.',
+        'Most affordable, transparent school ERP pricing in India for both small schools and large campuses. Lite at ₹3.5/student/mo, Pro at ₹10/mo with mobile apps & fees, Pro+ at ₹15/mo. ₹0 setup fee, free migration, 30-day pay-after-use trial.',
+      keywords:
+        'cheap school ERP India, affordable school management software pricing, low cost school software for small schools, per student school ERP pricing, school software no setup fee, CBSE school ERP cost India',
       path: '/pricing',
       jsonLd: [
         {

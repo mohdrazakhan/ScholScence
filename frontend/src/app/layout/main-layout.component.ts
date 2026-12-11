@@ -2180,7 +2180,7 @@ export interface RoleSectionItem {
                       class="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-2xl border border-slate-200 transition-colors cursor-pointer shadow-2xs">
                 Cancel
               </button>
-              <button *ngIf="canManageSessions" type="button" (click)="saveSchoolProfile()" [disabled]="savingSchoolProfile || loadingSchoolProfile || schoolProfileLoadFailed"
+              <button *ngIf="canManageSessions" type="button" (click)="saveSchoolProfile()" [disabled]="savingSchoolProfile || loadingSchoolProfile || schoolProfileLoadFailed || uploadingSchoolLogo"
                       class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-2xl shadow-md transition-all cursor-pointer flex items-center gap-2 active:scale-95 disabled:opacity-50">
                 <svg *ngIf="savingSchoolProfile" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -2870,7 +2870,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       label: 'Dashboard',
       service: 'DASHBOARD',
       route: '/dashboard',
-      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'GUARDIAN', 'PARENT', 'STUDENT', 'FEE_MANAGER'],
+      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'GUARDIAN', 'PARENT', 'STUDENT', 'FEE_MANAGER', 'TRANSPORT_MANAGER'],
     },
     // Sense AI Copilot
     {
@@ -2878,7 +2878,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       label: 'Sense AI Copilot',
       service: 'DASHBOARD',
       route: '/sense',
-      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'GUARDIAN', 'PARENT', 'STUDENT', 'FEE_MANAGER'],
+      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'GUARDIAN', 'PARENT', 'STUDENT', 'FEE_MANAGER', 'TRANSPORT_MANAGER'],
       badge: 'AI',
     },
     // 2. Attendance
@@ -2915,7 +2915,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       id: 'academics',
       label: 'Academics',
       service: 'ACADEMICS',
-      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'FEE_MANAGER'],
+      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'FEE_MANAGER', 'TRANSPORT_MANAGER', 'GUARDIAN', 'PARENT', 'STUDENT'],
       expanded: true,
       children: [
         { id: 'academics_classes', label: 'Classes', service: 'ACADEMICS_CLASSES', route: '/academics', queryParams: { tab: 'classes' } },
@@ -2960,7 +2960,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       id: 'transport',
       label: 'Transport',
       service: 'TRANSPORT',
-      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL'],
+      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TRANSPORT_MANAGER'],
       route: '/transport',
     },
     // 10. Circulars & Notices
@@ -2968,7 +2968,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       id: 'communication',
       label: 'Circulars & Notices',
       service: 'COMMUNICATION',
-      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'GUARDIAN', 'PARENT', 'STUDENT', 'FEE_MANAGER'],
+      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'GUARDIAN', 'PARENT', 'STUDENT', 'FEE_MANAGER', 'TRANSPORT_MANAGER'],
       route: '/communication',
     },
     // 11. Grievance
@@ -2984,7 +2984,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       id: 'id_card',
       label: 'ID Card',
       service: 'ID_CARD',
-      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'FEE_MANAGER'],
+      roles: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'TEACHER', 'CLASS_TEACHER', 'FEE_MANAGER', 'TRANSPORT_MANAGER'],
       expanded: true,
       children: [
         { id: 'id_card_student', label: 'Student ID', service: 'ID_CARD_STUDENT', route: '/id-cards', queryParams: { type: 'student' } },
@@ -4844,7 +4844,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   }
 
   saveSchoolProfile() {
-    if (this.loadingSchoolProfile || this.schoolProfileLoadFailed || this.savingSchoolProfile) return;
+    if (this.loadingSchoolProfile || this.schoolProfileLoadFailed || this.savingSchoolProfile || this.uploadingSchoolLogo) return;
     if (!this.schoolProfileForm.name?.trim() || !this.schoolProfileForm.code?.trim()) {
       this.toastService.warning('School name and code are required.');
       return;
@@ -4868,7 +4868,11 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: (result: any) => {
         this.savingSchoolProfile = false;
-        this.toastService.success('School profile updated successfully.');
+        if (result.school.missingProfileFields) {
+          this.toastService.warning('Logo and supported profile fields saved. Some profile fields require a database update.');
+        } else {
+          this.toastService.success('School profile updated successfully.');
+        }
 
         // Immediately sync the reactive auth signal so the top bar and sidebar update live
         this.auth.updateCurrentSchool(result.school);

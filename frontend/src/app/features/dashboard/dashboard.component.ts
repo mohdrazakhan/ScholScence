@@ -433,10 +433,10 @@ import {
                 </div>
 
                 <div class="relative z-10 pt-4 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-                  <a routerLink="/role-permissions" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-purple-50 hover:text-purple-800 text-slate-700 text-xs font-bold transition-all">
+                  <a routerLink="/staff-users" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-purple-50 hover:text-purple-800 text-slate-700 text-xs font-bold transition-all">
                     Role Access Matrix
                   </a>
-                  <a routerLink="/departmental-users" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all">
+                  <a routerLink="/staff-users" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all">
                     <span>Manage Staff</span>
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
                   </a>
@@ -821,7 +821,7 @@ import {
                 </div>
 
                 <div class="relative z-10 pt-4 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-                  <a *ngIf="auth.isServiceEnabled('COMPLAINTS')" routerLink="/communication" [queryParams]="{tab: 'complaints'}"
+                  <a *ngIf="auth.isServiceEnabled('COMPLAINTS')" routerLink="/complaints"
                      class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors">
                     Open Grievance Desk
                   </a>
@@ -1376,7 +1376,7 @@ import {
                  class="px-3.5 py-2 bg-[#f8fafc] hover:bg-indigo-50 hover:text-indigo-800 text-slate-700 border border-slate-200 rounded-2xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5">
                 <span>Fee Invoices</span>
               </a>
-              <a *ngIf="auth.isServiceEnabled('COMPLAINTS')" routerLink="/communication" [queryParams]="{tab: 'complaints'}"
+              <a *ngIf="auth.isServiceEnabled('COMPLAINTS')" routerLink="/complaints"
                  class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5">
                 <span>Raise / Track Complaint</span>
               </a>
@@ -1683,7 +1683,7 @@ import {
                 <h3 class="text-sm font-black text-slate-900">Parent Helpdesk & Complaints</h3>
                 <p class="text-[11px] text-slate-500">Directly communicate with class teacher or principal</p>
               </div>
-              <a routerLink="/communication" [queryParams]="{tab: 'complaints'}"
+              <a routerLink="/complaints"
                  class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">
                 + New Request
               </a>
