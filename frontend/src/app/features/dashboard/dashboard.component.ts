@@ -34,13 +34,14 @@ import {
       <ng-container *ngIf="auth.isAdmin()">
 
         <!-- 4 Primary Executive KPI Stat Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <div class="dashboard-kpi-region">
+        <div class="dashboard-kpi-grid gap-4 sm:gap-5">
           <!-- Card 1: Active Students -->
           <a *ngIf="auth.isServiceEnabled('ACADEMICS')" routerLink="/academics" [queryParams]="{tab: 'students'}"
-             class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] hover:border-slate-400/80 transition-all flex flex-col justify-between group cursor-pointer">
-            <div class="flex items-center justify-between">
+             class="dashboard-kpi-card bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/80 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] hover:border-slate-400/80 transition-all flex flex-col justify-between group cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Enrolled Students</span>
-              <div class="w-9 h-9 rounded-2xl bg-indigo-50/90 border border-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-[inset_1px_1px_2px_#ffffff,2px_2px_5px_#dbe4f0] group-hover:scale-105 transition-all">
+              <div class="w-9 h-9 shrink-0 rounded-2xl bg-indigo-50/90 border border-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-[inset_1px_1px_2px_#ffffff,2px_2px_5px_#dbe4f0] group-hover:scale-105 transition-all">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                   <circle cx="9" cy="7" r="3.5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8"/>
                   <path d="M3.5 19.5C3.5 16.4624 5.96243 14 9 14C12.0376 14 14.5 16.4624 14.5 19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -49,22 +50,20 @@ import {
                 </svg>
               </div>
             </div>
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">{{ stats?.stats?.activeStudents ?? 0 }}</div>
-            <div class="flex items-center justify-between text-xs mt-2 pt-2 border-t border-slate-100 flex-wrap gap-1">
-              <div class="flex items-center gap-1.5 text-[11px] font-bold">
-                <span class="text-emerald-600 inline-flex items-center gap-1">
+            <div class="dashboard-kpi-value text-2xl sm:text-3xl font-black text-slate-900 mt-2">{{ stats?.stats?.activeStudents ?? 0 }}</div>
+            <div class="dashboard-kpi-footer text-xs mt-2 pt-2 border-t border-slate-100">
+              <div class="dashboard-kpi-labels text-[11px] font-bold">
+                <span class="dashboard-kpi-label text-emerald-600">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                   {{ stats?.stats?.activeStudents ?? 0 }} Active
                 </span>
-                <span class="text-slate-300 font-normal">|</span>
-                <span class="text-rose-600 inline-flex items-center gap-1">
+                <span class="dashboard-kpi-label text-rose-600">
                   <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                   {{ stats?.stats?.inactiveStudents ?? 0 }} Inactive
                 </span>
-                <span class="text-slate-300 font-normal">|</span>
-                <span class="text-slate-700">{{ stats?.stats?.totalStudents ?? 0 }} Total</span>
+                <span class="dashboard-kpi-label text-slate-700">{{ stats?.stats?.totalStudents ?? 0 }} Total</span>
               </div>
-              <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-all ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <svg class="dashboard-kpi-action w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-all ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
               </svg>
             </div>
@@ -72,10 +71,10 @@ import {
 
           <!-- Card 2: Faculty & Departmental Staff -->
           <a routerLink="/academics" [queryParams]="{tab: 'staff'}"
-             class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] hover:border-slate-400/80 transition-all flex flex-col justify-between group cursor-pointer">
-            <div class="flex items-center justify-between">
+             class="dashboard-kpi-card bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/80 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] hover:border-slate-400/80 transition-all flex flex-col justify-between group cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Faculty & Staff</span>
-              <div class="w-9 h-9 rounded-2xl bg-indigo-50/90 border border-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-[inset_1px_1px_2px_#ffffff,2px_2px_5px_#dbe4f0] group-hover:scale-105 transition-all">
+              <div class="w-9 h-9 shrink-0 rounded-2xl bg-indigo-50/90 border border-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-[inset_1px_1px_2px_#ffffff,2px_2px_5px_#dbe4f0] group-hover:scale-105 transition-all">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                   <path d="M12 3L2 8L12 13L22 8L12 3Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
                   <path d="M6 10.5V16.5C6 18.433 8.68629 20 12 20C15.3137 20 18 18.433 18 16.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -83,14 +82,15 @@ import {
                 </svg>
               </div>
             </div>
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
+            <div class="dashboard-kpi-value text-2xl sm:text-3xl font-black text-slate-900 mt-2">
               {{ (stats?.stats?.totalTeachers || 0) + (modules?.departmental?.totalUsers || 0) }} Staff
             </div>
-            <div class="flex items-center justify-between text-xs mt-2 pt-2 border-t border-slate-100">
-              <span class="text-slate-500 font-semibold">
-                {{ stats?.stats?.totalTeachers ?? 0 }} Faculty • {{ modules?.departmental?.totalUsers ?? 0 }} Dept
-              </span>
-              <span class="text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white font-bold text-[11px] transition-colors inline-flex items-center gap-1">
+            <div class="dashboard-kpi-footer text-xs mt-2 pt-2 border-t border-slate-100">
+              <div class="dashboard-kpi-labels text-slate-500 font-semibold">
+                <span class="dashboard-kpi-label">{{ stats?.stats?.totalTeachers ?? 0 }} Faculty</span>
+                <span class="dashboard-kpi-label">{{ modules?.departmental?.totalUsers ?? 0 }} Dept</span>
+              </div>
+              <span class="text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white font-bold text-[11px] transition-colors dashboard-kpi-action">
                 Manage
                 <svg class="w-3 h-3 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
               </span>
@@ -99,24 +99,24 @@ import {
 
           <!-- Card 3: Today's Attendance -->
           <a *ngIf="auth.isServiceEnabled('ATTENDANCE')" routerLink="/attendance"
-             class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] hover:border-slate-400/80 transition-all flex flex-col justify-between group cursor-pointer">
-            <div class="flex items-center justify-between">
+             class="dashboard-kpi-card bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/80 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] hover:border-slate-400/80 transition-all flex flex-col justify-between group cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Today's Attendance</span>
-              <div class="w-9 h-9 rounded-2xl bg-indigo-50/90 border border-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-[inset_1px_1px_2px_#ffffff,2px_2px_5px_#dbe4f0] group-hover:scale-105 transition-all">
+              <div class="w-9 h-9 shrink-0 rounded-2xl bg-indigo-50/90 border border-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-[inset_1px_1px_2px_#ffffff,2px_2px_5px_#dbe4f0] group-hover:scale-105 transition-all">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                   <circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8"/>
                   <path d="M8.5 12.5L10.8 14.8L15.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </div>
             </div>
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
+            <div class="dashboard-kpi-value text-2xl sm:text-3xl font-black text-slate-900 mt-2">
               {{ formattedTodayAttendancePercentage }}
             </div>
-            <div class="flex items-center justify-between text-xs mt-2 pt-2 border-t border-slate-100">
+            <div class="dashboard-kpi-footer text-xs mt-2 pt-2 border-t border-slate-100">
               <span class="text-emerald-600 font-semibold">
                 {{ attendanceClassesStatusText }}
               </span>
-              <span class="text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white font-bold text-[11px] transition-colors inline-flex items-center gap-1">
+              <span class="text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white font-bold text-[11px] transition-colors dashboard-kpi-action">
                 Registers
                 <svg class="w-3 h-3 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
               </span>
@@ -125,50 +125,51 @@ import {
 
           <!-- Card 4: Fee Collection or Classes Fallback -->
           <a *ngIf="auth.isServiceEnabled('FEES'); else adminClassesCard" routerLink="/fees"
-             class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] hover:border-slate-400/80 transition-all flex flex-col justify-between group cursor-pointer">
-            <div class="flex items-center justify-between">
+             class="dashboard-kpi-card bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/80 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] hover:border-slate-400/80 transition-all flex flex-col justify-between group cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Fee Collection</span>
-              <div class="w-9 h-9 rounded-2xl bg-indigo-50/90 border border-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-[inset_1px_1px_2px_#ffffff,2px_2px_5px_#dbe4f0] group-hover:scale-105 transition-all">
+              <div class="w-9 h-9 shrink-0 rounded-2xl bg-indigo-50/90 border border-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-[inset_1px_1px_2px_#ffffff,2px_2px_5px_#dbe4f0] group-hover:scale-105 transition-all">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                   <rect x="2" y="5" width="20" height="14" rx="2.5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8"/>
                   <path d="M2 10h20M7 15h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
                 </svg>
               </div>
             </div>
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
+            <div class="dashboard-kpi-value text-2xl sm:text-3xl font-black text-slate-900 mt-2">
               ₹{{ (modules?.fees?.totalCollected ?? 0) | number:'1.0-0' }}
             </div>
-            <div class="flex items-center justify-between text-xs mt-2 pt-2 border-t border-slate-100">
+            <div class="dashboard-kpi-footer text-xs mt-2 pt-2 border-t border-slate-100">
               <span class="text-amber-700 font-semibold">
                 {{ modules?.fees?.collectionRate ?? 0 }}% Collected • ₹{{ (modules?.fees?.totalOutstanding ?? 0) | number:'1.0-0' }} Due
               </span>
-              <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <svg class="dashboard-kpi-action w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
               </svg>
             </div>
           </a>
           <ng-template #adminClassesCard>
             <a *ngIf="auth.isServiceEnabled('ACADEMICS')" routerLink="/academics"
-               class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] hover:border-slate-400/80 transition-all flex flex-col justify-between group cursor-pointer">
-              <div class="flex items-center justify-between">
+               class="dashboard-kpi-card bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/80 shadow-[6px_6px_16px_#d9e2ec,-6px_-6px_16px_#ffffff] hover:border-slate-400/80 transition-all flex flex-col justify-between group cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Classes Configured</span>
-                <div class="w-9 h-9 rounded-2xl bg-indigo-50/90 border border-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-[inset_1px_1px_2px_#ffffff,2px_2px_5px_#dbe4f0] group-hover:scale-105 transition-all">
+                <div class="w-9 h-9 shrink-0 rounded-2xl bg-indigo-50/90 border border-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-[inset_1px_1px_2px_#ffffff,2px_2px_5px_#dbe4f0] group-hover:scale-105 transition-all">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                     <rect x="3" y="10" width="18" height="10" rx="2.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8"/>
                     <path d="M5 10V7.5C5 6.11929 6.11929 5 7.5 5H16.5C17.8807 5 19 6.11929 19 7.5V10" stroke="currentColor" stroke-width="1.8"/>
                   </svg>
                 </div>
               </div>
-              <div class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">{{ stats?.stats?.totalClasses ?? 0 }} Classes</div>
-              <div class="flex items-center justify-between text-xs mt-2 pt-2 border-t border-slate-100 dark:border-[#282830]">
+              <div class="dashboard-kpi-value text-2xl sm:text-3xl font-black text-slate-900 mt-2">{{ stats?.stats?.totalClasses ?? 0 }} Classes</div>
+              <div class="dashboard-kpi-footer text-xs mt-2 pt-2 border-t border-slate-100 dark:border-[#282830]">
                 <span class="text-slate-600 dark:text-slate-400 font-semibold">{{ modules?.academics?.totalSections ?? 0 }} Sections Active</span>
-                <span class="text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white font-bold text-[11px] transition-colors inline-flex items-center gap-1">
+                <span class="text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white font-bold text-[11px] transition-colors dashboard-kpi-action">
                   Manage
                   <svg class="w-3 h-3 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
                 </span>
               </div>
             </a>
           </ng-template>
+        </div>
         </div>
 
         <!-- ============================================================== -->
@@ -1913,6 +1914,38 @@ import {
     </div>
   `,
   styles: [`
+    .dashboard-kpi-region {
+      container: dashboard-kpis / inline-size;
+      min-width: 0;
+    }
+    .dashboard-kpi-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+    @container dashboard-kpis (min-width: 30rem) {
+      .dashboard-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @container dashboard-kpis (min-width: 62rem) {
+      .dashboard-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .dashboard-kpi-card, .dashboard-kpi-footer > * { min-width: 0; }
+    .dashboard-kpi-value, .dashboard-kpi-footer { overflow-wrap: anywhere; }
+    .dashboard-kpi-footer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      column-gap: .5rem;
+    }
+    .dashboard-kpi-labels {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .25rem .625rem;
+    }
+    .dashboard-kpi-label, .dashboard-kpi-action {
+      display: inline-flex;
+      align-items: center;
+      gap: .25rem;
+      white-space: nowrap;
+    }
+    .dashboard-kpi-label > span, .dashboard-kpi-action > svg { flex-shrink: 0; }
+
     @keyframes matrixSpotlightIn {
       0% {
         opacity: 0;

@@ -696,10 +696,9 @@ export class AuthService {
     const token = localStorage.getItem(this.TOKEN_KEY);
     if (!token) return;
     try {
-      const { data, error } = await this.supabase.rpc('whoami');
-      if (!error && data) {
-        const payload = data as { valid?: boolean; signingSecret?: string };
-        if (payload.valid === false) {
+      const { data, error, status } = await this.supabase.rpc('whoami');
+      const payload = data as { valid?: boolean; signingSecret?: string } | null;
+      if (payload?.valid === false || status === 401 || status === 403) {
           localStorage.removeItem(this.TOKEN_KEY);
           localStorage.removeItem(this.SIGNING_SECRET_KEY);
           localStorage.removeItem(this.USER_KEY);
@@ -709,11 +708,10 @@ export class AuthService {
           if (!publicPaths.some((p) => this.router.url === p || this.router.url.startsWith(p + '?'))) {
             this.router.navigate(['/login']);
           }
-        } else if (payload.valid === true && payload.signingSecret) {
-          localStorage.setItem(this.SIGNING_SECRET_KEY, payload.signingSecret);
-          this.supabase.setAuthToken(token, payload.signingSecret);
-          await this.syncCurrentStaffPermissions();
-        }
+      } else if (!error && payload?.valid === true && payload.signingSecret) {
+        localStorage.setItem(this.SIGNING_SECRET_KEY, payload.signingSecret);
+        this.supabase.setAuthToken(token, payload.signingSecret);
+        await this.syncCurrentStaffPermissions();
       }
     } catch {
       // Network hiccup — keep the local session; subsequent calls decide.

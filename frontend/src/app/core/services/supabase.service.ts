@@ -17,10 +17,11 @@ const HEADER_NONCE = 'x-schoolsense-nonce';
 const HEADER_SIGNATURE = 'x-schoolsense-signature';
 const HEADER_TARGET = 'x-schoolsense-target';
 
-/** Constants for deterministic fallback & pre-login request signing. */
+/** Client identifier for diagnostics only, not a security credential. */
 const CLIENT_APP_ID = 'schoolsense-web-v1';
-const PRE_LOGIN_SIGNING_KEY = 'schoolsense-client-app-v1-2026-hmac-key';
-const TOKEN_DERIVATION_SALT = 'schoolsense-v1-hmac-salt-2026';
+// Compatibility with the pre-migration gateway, on exact public routes only.
+// The strict database verifier never trusts this for protected routes.
+const LEGACY_PUBLIC_ROUTE_KEY = 'schoolsense-client-app-v1-2026-hmac-key';
 
 async function computeHmacSha256Hex(secret: string, message: string): Promise<string> {
   const subtle = globalThis.crypto?.subtle;
@@ -49,10 +50,7 @@ function generateCryptographicNonce(): string {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   }
-  return (
-    Math.random().toString(16).slice(2, 18).padEnd(16, '0') +
-    Date.now().toString(16).padStart(16, '0')
-  );
+  throw new Error('Secure randomness is required to sign this request.');
 }
 
 /**
@@ -113,6 +111,18 @@ function isAllowedPersistentKey(key: string): boolean {
 }
 
 const inMemoryVolatileStore = new Map<string, string>();
+function readTabSigningSecret(): string | null {
+  try { return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(SIGNING_SECRET_KEY); }
+  catch { return null; }
+}
+function writeTabSigningSecret(value: string | null): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    if (value) sessionStorage.setItem(SIGNING_SECRET_KEY, value);
+    else sessionStorage.removeItem(SIGNING_SECRET_KEY);
+  } catch { /* Remain in memory if tab storage is unavailable. */ }
+}
+
 let firewallInstalled = false;
 
 function installLocalStorageFirewall(): void {
@@ -166,6 +176,7 @@ function installLocalStorageFirewall(): void {
         inMemoryVolatileStore.delete(key);
         if (key === SESSION_TOKEN_KEY) {
           inMemoryVolatileStore.clear();
+          writeTabSigningSecret(null);
         }
       }
       nativeRemoveItem(key);
@@ -209,13 +220,16 @@ export class SupabaseService {
   /**
    * Attaches (or clears) the SchoolSense login token and per-session HMAC signing secret
    * for all requests. Every request is dynamically signed with HMAC-SHA256 + timestamp + nonce
-   * so intercepted DevTools requests cannot be replayed or modified in Postman.
+   * using the active session's key, with no public or token-derived fallback.
    */
   setAuthToken(token: string | null, signingSecret?: string | null): void {
     if (token === null) {
       inMemoryVolatileStore.clear();
-    } else if (signingSecret) {
-      inMemoryVolatileStore.set(SIGNING_SECRET_KEY, signingSecret);
+      writeTabSigningSecret(null);
+    } else if (signingSecret !== undefined) {
+      if (signingSecret) inMemoryVolatileStore.set(SIGNING_SECRET_KEY, signingSecret);
+      else inMemoryVolatileStore.delete(SIGNING_SECRET_KEY);
+      writeTabSigningSecret(signingSecret);
     }
     const resolvedSecret =
       token === null
@@ -227,20 +241,6 @@ export class SupabaseService {
   }
 
   private buildClient(token: string | null, signingSecret?: string | null): SupabaseClient {
-    let cachedDerivedSecretPromise: Promise<string> | null = null;
-    const resolveSigningKey = async (activeToken: string | null, activeSecret: string | null): Promise<string> => {
-      if (activeSecret && activeSecret.trim().length > 0) {
-        return activeSecret.trim();
-      }
-      if (activeToken && activeToken.trim().length > 0) {
-        if (!cachedDerivedSecretPromise) {
-          cachedDerivedSecretPromise = computeHmacSha256Hex(TOKEN_DERIVATION_SALT, activeToken.trim());
-        }
-        return cachedDerivedSecretPromise;
-      }
-      return PRE_LOGIN_SIGNING_KEY;
-    };
-
     const signedFetch: typeof fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const urlStr =
         typeof input === 'string'
@@ -254,12 +254,14 @@ export class SupabaseService {
         init?.headers || (input instanceof Request ? input.headers : undefined)
       );
 
+      const requestUrl = new URL(urlStr);
+      const isDataApi = requestUrl.pathname.startsWith('/rest/v1/');
+      const normalizedPath = requestUrl.pathname.replace(/^\/rest\/v1/, '');
       const isPreLoginEndpoint =
-        urlStr.includes('/rpc/authenticate_user') ||
-        urlStr.includes('/rpc/search_schools') ||
-        urlStr.includes('/rpc/create_demo_lead') ||
-        urlStr.includes('/rpc/verify_issued_document') ||
-        urlStr.includes('school_public_profiles');
+        (method === 'POST' && [
+          '/rpc/authenticate_user', '/rpc/search_schools', '/rpc/create_demo_lead', '/rpc/verify_issued_document',
+        ].includes(normalizedPath)) ||
+        ((method === 'GET' || method === 'HEAD') && normalizedPath === '/school_public_profiles');
 
       const activeToken = isPreLoginEndpoint ? null : (token || this.readStoredToken());
       const activeSecret = isPreLoginEndpoint ? null : (signingSecret || this.readStoredSigningSecret());
@@ -283,27 +285,24 @@ export class SupabaseService {
             { status: 403, headers: { 'Content-Type': 'application/json' } }
           );
         }
-        const restPrefix = '/rest/v1';
-        const normalizedPath = parsedUrl.pathname.startsWith(restPrefix)
-          ? parsedUrl.pathname.slice(restPrefix.length)
-          : parsedUrl.pathname;
-
-        const timestamp = Math.floor(Date.now() / 1000).toString();
-        const nonce = generateCryptographicNonce();
-        const keyToUse = isPreLoginEndpoint
-          ? PRE_LOGIN_SIGNING_KEY
-          : await resolveSigningKey(activeToken, activeSecret);
-        const canonical = `${timestamp}.${nonce}.${method}.${normalizedPath}`;
-        const signature = await computeHmacSha256Hex(keyToUse, canonical);
-
-        if (signature) {
+        if (isDataApi) {
+          if (!isPreLoginEndpoint && (!activeToken || !activeSecret)) {
+            return new Response(JSON.stringify({ message: 'Your session needs a new sign-in.' }),
+              { status: 401, headers: { 'Content-Type': 'application/json' } });
+          }
+          const timestamp = Math.floor(Date.now() / 1000).toString();
+          const nonce = generateCryptographicNonce();
+          const canonical = `${timestamp}.${nonce}.${method}.${normalizedPath}`;
+          const signature = await computeHmacSha256Hex(isPreLoginEndpoint ? LEGACY_PUBLIC_ROUTE_KEY : activeSecret!, canonical);
+          if (!signature) throw new Error('Secure request signing is unavailable.');
           headers.set(HEADER_TIMESTAMP, timestamp);
           headers.set(HEADER_NONCE, nonce);
           headers.set(HEADER_SIGNATURE, signature);
           headers.set(HEADER_TARGET, `${method}:${normalizedPath}`);
         }
       } catch {
-        // Fallback if URL parsing fails in non-standard environment
+        return new Response(JSON.stringify({ message: 'Secure request signing is unavailable.' }),
+          { status: 403, headers: { 'Content-Type': 'application/json' } });
       }
 
       const res = await fetch(input, { ...init, headers });
@@ -348,7 +347,7 @@ export class SupabaseService {
   }
 
   private readStoredSigningSecret(): string | null {
-    return inMemoryVolatileStore.get(SIGNING_SECRET_KEY) || null;
+    return inMemoryVolatileStore.get(SIGNING_SECRET_KEY) || readTabSigningSecret();
   }
 
   get client(): SupabaseClient {
